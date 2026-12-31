@@ -143,6 +143,9 @@ export function StoreCreationForm() {
           <h2>{t("signInRequiredTitle")}</h2>
           <p>{t("signInRequiredForStore")}</p>
           <p className="module-note">{t("signInNotAvailableYet")}</p>
+          <Link className="primary-link" href="/register">
+            {t("registerNow")}
+          </Link>
         </section>
       )}
 

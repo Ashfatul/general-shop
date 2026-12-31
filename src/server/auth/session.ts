@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { MembershipStatus, UserStatus } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { getPrismaClient } from "@/server/db/client";
 
 export const SESSION_COOKIE_NAME = "gs_session";
@@ -17,13 +18,15 @@ function hashSessionToken(token: string) {
 export async function issueSession(
   userId: string,
   expiresAt: Date,
+  transaction?: Prisma.TransactionClient,
 ) {
   const now = new Date();
   if (expiresAt <= now) {
     throw new Error("Session expiry must be in the future.");
   }
 
-  const user = await getPrismaClient().user.findFirst({
+  const database = transaction ?? getPrismaClient();
+  const user = await database.user.findFirst({
     where: {
       id: userId,
       status: UserStatus.ACTIVE,
@@ -37,7 +40,7 @@ export async function issueSession(
   }
 
   const token = randomBytes(32).toString("base64url");
-  await getPrismaClient().session.create({
+  await database.session.create({
     data: {
       userId,
       tokenHash: hashSessionToken(token),

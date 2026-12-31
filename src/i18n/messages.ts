@@ -24,7 +24,7 @@ export const messages = {
     foundationPreview: "Foundation preview",
     noShopData: "No shop data is connected yet",
     noShopDataText:
-      "Private draft-store creation is built, but sign-in and two-factor setup are not connected yet. No sample stores or payments are shown.",
+      "Local phone registration and verification are available. TOTP enrollment, password sign-in, and store operations are still being built. No sample stores or payments are shown.",
     setupProgress: "Store onboarding progress",
     setupProgressText:
       "Draft creation is ready for signed-in accounts. Account security, full owner setup, review, billing, and publishing are still being built.",
@@ -34,7 +34,8 @@ export const messages = {
     planned: "Planned",
     previewOnly: "Preview only",
     accountSetup: "Secure your account",
-    accountSetupText: "Verify your phone, set a password, enable 2FA, and save recovery codes.",
+    accountSetupText:
+      "Register with a Bangladesh mobile number, verify it, then enroll 2FA and save recovery codes.",
     shopCatalog: "Create your store",
     shopCatalogText: "Create a private store draft and continue setup.",
     reviewAndBilling: "Review and subscription",
@@ -70,7 +71,8 @@ export const messages = {
     signInRequiredForStore:
       "A verified account is required before a store can be created.",
     signInNotAvailableYet:
-      "Account registration and sign-in are not connected in this build yet.",
+      "Create and verify an account first. Password sign-in is not available yet.",
+    registerNow: "Create an account",
     twoFactorRequiredTitle: "Secure your account with two-factor authentication",
     twoFactorRequiredForStore:
       "A confirmed authenticator and a session verified with two-factor authentication are required before creating a store.",
@@ -96,6 +98,38 @@ export const messages = {
     storeCreatedLabel: "Draft created",
     storeCreatedDraftText:
       "Your store is private and setup-only. Complete onboarding and wait for platform approval before publishing.",
+    registrationTitle: "Create your account",
+    registrationIntro:
+      "Use a Bangladesh mobile number and a long password. We will verify that you control the phone.",
+    verifyPhoneTitle: "Verify your phone",
+    verificationIntro: "Enter the six-digit code for this mobile number.",
+    phoneNumberLabel: "Bangladesh mobile number",
+    bangladeshPhoneHelp: "For example: 01712345678 or +8801712345678.",
+    passwordLabel: "Password",
+    confirmPasswordLabel: "Confirm password",
+    passwordPolicyHelp: "Use 12–128 characters. Passphrases are accepted.",
+    passwordsDoNotMatch: "The passwords do not match.",
+    continueToVerification: "Continue",
+    sendingVerificationCode: "Preparing code…",
+    verificationCodeLabel: "Six-digit verification code",
+    verificationCodeSent: "If verification is needed, follow the instructions below.",
+    verificationNoLocalCode:
+      "No local code was issued. If this number is already verified, password sign-in is not available yet.",
+    developmentVerificationCode: "Local development code",
+    developmentCodeWarning:
+      "Shown only by the local development adapter. Never use this mode in production.",
+    verifyPhoneButton: "Verify phone",
+    verifyingPhone: "Verifying…",
+    resendVerificationCode: "Send another code",
+    verificationRateLimited:
+      "Too many requests. Wait before requesting or trying another code.",
+    verificationUnavailable:
+      "Phone verification is unavailable until an approved SMS provider is configured.",
+    verificationCodeInvalid: "That code is invalid or expired. Check it and try again.",
+    registrationCheckFields: "Check the phone number and password requirements.",
+    registrationRequestFailed: "We could not complete registration. Try again.",
+    loginNotAvailableYet:
+      "Password sign-in is the next account step. You will be signed in after phone verification.",
   },
   bn: {
     brand: "জেনারেল শপ",
@@ -122,7 +156,7 @@ export const messages = {
     foundationPreview: "প্রাথমিক সংস্করণ",
     noShopData: "এখনও কোনো দোকানের তথ্য যুক্ত নেই",
     noShopDataText:
-      "ব্যক্তিগত খসড়া দোকান তৈরির ব্যবস্থা আছে, তবে সাইন-ইন ও দুই-ধাপ নিরাপত্তা এখনও যুক্ত হয়নি। এখানে কোনো বানানো দোকান বা পেমেন্ট নেই।",
+      "স্থানীয় ডেভেলপমেন্টে ফোন নিবন্ধন ও যাচাই করা যায়। TOTP সেটআপ, পাসওয়ার্ড দিয়ে সাইন-ইন এবং দোকান পরিচালনার কাজ চলছে। এখানে কোনো বানানো দোকান বা পেমেন্ট নেই।",
     setupProgress: "দোকান অনবোর্ডিংয়ের অগ্রগতি",
     setupProgressText:
       "সাইন-ইন করা অ্যাকাউন্ট খসড়া তৈরি করতে পারে। অ্যাকাউন্ট নিরাপত্তা, সম্পূর্ণ সেটআপ, পর্যালোচনা, বিলিং ও প্রকাশের কাজ চলছে।",
@@ -132,7 +166,8 @@ export const messages = {
     planned: "পরিকল্পিত",
     previewOnly: "শুধু প্রিভিউ",
     accountSetup: "অ্যাকাউন্ট নিরাপদ করুন",
-    accountSetupText: "ফোন যাচাই, পাসওয়ার্ড, ২-ধাপ নিরাপত্তা এবং রিকভারি কোড।",
+    accountSetupText:
+      "বাংলাদেশি মোবাইল নম্বর দিয়ে নিবন্ধন ও যাচাই করুন, তারপর ২-ধাপ নিরাপত্তা ও রিকভারি কোড সেট করুন।",
     shopCatalog: "আপনার দোকান তৈরি করুন",
     shopCatalogText: "একটি ব্যক্তিগত খসড়া স্টোর তৈরি করে সেটআপ চালিয়ে যান।",
     reviewAndBilling: "পর্যালোচনা ও সাবস্ক্রিপশন",
@@ -168,7 +203,8 @@ export const messages = {
     signInRequiredForStore:
       "দোকান তৈরি করার আগে একটি যাচাইকৃত অ্যাকাউন্ট প্রয়োজন।",
     signInNotAvailableYet:
-      "এই সংস্করণে অ্যাকাউন্ট নিবন্ধন ও সাইন-ইন এখনও যুক্ত হয়নি।",
+      "আগে অ্যাকাউন্ট তৈরি ও যাচাই করুন। পাসওয়ার্ড দিয়ে সাইন-ইন এখনও চালু হয়নি।",
+    registerNow: "অ্যাকাউন্ট তৈরি করুন",
     twoFactorRequiredTitle: "দুই-ধাপ যাচাইকরণ দিয়ে অ্যাকাউন্ট সুরক্ষিত করুন",
     twoFactorRequiredForStore:
       "দোকান তৈরি করার আগে নিশ্চিত করা অথেনটিকেটর এবং দুই-ধাপ যাচাইকৃত সেশন প্রয়োজন।",
@@ -194,6 +230,38 @@ export const messages = {
     storeCreatedLabel: "খসড়া তৈরি হয়েছে",
     storeCreatedDraftText:
       "আপনার দোকান ব্যক্তিগত ও সেটআপ পর্যায়ে আছে। প্রকাশের আগে অনবোর্ডিং শেষ করে প্ল্যাটফর্ম অনুমোদনের জন্য অপেক্ষা করুন।",
+    registrationTitle: "আপনার অ্যাকাউন্ট তৈরি করুন",
+    registrationIntro:
+      "বাংলাদেশি মোবাইল নম্বর ও দীর্ঘ পাসওয়ার্ড ব্যবহার করুন। নম্বরটি আপনার কি না যাচাই করা হবে।",
+    verifyPhoneTitle: "ফোন যাচাই করুন",
+    verificationIntro: "এই মোবাইল নম্বরের ছয় সংখ্যার কোড লিখুন।",
+    phoneNumberLabel: "বাংলাদেশি মোবাইল নম্বর",
+    bangladeshPhoneHelp: "উদাহরণ: 01712345678 বা +8801712345678।",
+    passwordLabel: "পাসওয়ার্ড",
+    confirmPasswordLabel: "পাসওয়ার্ড নিশ্চিত করুন",
+    passwordPolicyHelp: "১২–১২৮ অক্ষর ব্যবহার করুন। বাক্যাংশও ব্যবহার করা যাবে।",
+    passwordsDoNotMatch: "পাসওয়ার্ড দুটি মিলছে না।",
+    continueToVerification: "চালিয়ে যান",
+    sendingVerificationCode: "কোড তৈরি হচ্ছে…",
+    verificationCodeLabel: "ছয় সংখ্যার যাচাইকরণ কোড",
+    verificationCodeSent: "যাচাই প্রয়োজন হলে নিচের নির্দেশনা অনুসরণ করুন।",
+    verificationNoLocalCode:
+      "স্থানীয় কোনো কোড তৈরি হয়নি। নম্বরটি আগে যাচাই হয়ে থাকলে, পাসওয়ার্ড দিয়ে সাইন-ইন এখনও চালু হয়নি।",
+    developmentVerificationCode: "স্থানীয় ডেভেলপমেন্ট কোড",
+    developmentCodeWarning:
+      "শুধু স্থানীয় ডেভেলপমেন্টে দেখানো হয়। প্রোডাকশনে এই মোড ব্যবহার করবেন না।",
+    verifyPhoneButton: "ফোন যাচাই করুন",
+    verifyingPhone: "যাচাই হচ্ছে…",
+    resendVerificationCode: "আরেকটি কোড পাঠান",
+    verificationRateLimited:
+      "অনেকবার চেষ্টা হয়েছে। নতুন কোড চাওয়া বা চেষ্টা করার আগে অপেক্ষা করুন।",
+    verificationUnavailable:
+      "অনুমোদিত SMS প্রোভাইডার সেটআপ না হওয়া পর্যন্ত ফোন যাচাই করা যাবে না।",
+    verificationCodeInvalid: "কোডটি ভুল বা মেয়াদ শেষ। যাচাই করে আবার চেষ্টা করুন।",
+    registrationCheckFields: "মোবাইল নম্বর ও পাসওয়ার্ডের শর্ত যাচাই করুন।",
+    registrationRequestFailed: "নিবন্ধন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।",
+    loginNotAvailableYet:
+      "পাসওয়ার্ড দিয়ে সাইন-ইন পরবর্তী ধাপ। ফোন যাচাইয়ের পর আপনি সাইন-ইন থাকবেন।",
   },
 } as const;
 

@@ -17,14 +17,14 @@ This document tracks implementation, not product requirements. A feature is mark
 |---|---|---|
 | Next.js app shell, responsive navigation, English/Bangla UI scaffold | Done | The shell and preview pages build; no authenticated business data is shown. |
 | PWA manifest and liveness endpoint | Done | `/manifest.webmanifest` and `/api/v1/health` are present. |
-| PostgreSQL persistence foundation | Done | Prisma 7 schema, generated-client configuration, and initial migration cover users/credentials/sessions/MFA records, shops/memberships/roles, platform role grants, SaaS billing, domains, and audit records. Migration was applied to temporary PostgreSQL 18. |
+| PostgreSQL persistence foundation | Done | Prisma 7 schema, generated-client configuration, and migrations cover users/credentials/phone challenges/sessions/MFA records, shops/memberships/roles, platform role grants, SaaS billing, domains, and audit records. Migrations were applied to temporary PostgreSQL 18. |
 | Tenant role boundary | In progress | Server-side shop permission lookup derives the user from the verified session, then requires active user and membership plus the requested permission. Composite database keys reject cross-shop role assignment and cross-shop invoice/subscription references; endpoint-level allow/deny tests remain. |
-| Dependency baseline | Done | Clean install passed with zero npm audit findings; Prisma CLI/client and PostgreSQL adapter are pinned. |
+| Dependency baseline | Done | Clean install passed with zero npm audit findings; Prisma CLI/client, PostgreSQL adapter, and Argon2 library are pinned. |
 | Database readiness probe | Done | Liveness is separate from `/api/v1/health/ready`; verified 503 without database configuration and 200 with a migrated PostgreSQL instance. Production monitoring/alert wiring remains unconfigured. |
-| Account signup and phone verification | Not started | SMS provider selection and credentials are a production gate; no OTP route or delivery adapter is implemented. |
-| Session resolution and revocation boundary | In progress | Opaque hashed cookies, active/verified-account checks, expiry/revocation enforcement, `/api/v1/me`, and same-origin logout are implemented; login issuance flow and session policy remain. |
+| Account signup and phone verification | In progress | `/register`, `POST /api/v1/auth/signup`, and `POST /api/v1/auth/verify-phone` use a local-only random-code adapter, Argon2id hashes, expiring/attempt-limited challenges, phone resend limits, and 12-hour sessions. Production SMS provider and per-IP throttling remain gated. |
+| Session resolution and revocation boundary | In progress | Opaque hashed cookies, active/verified-account checks, expiry/revocation enforcement, signup session issuance, `/api/v1/me`, and same-origin logout are implemented; password-login issuance remains. |
 | Owner draft-store creation | In progress | `/onboarding` form and `POST /api/v1/stores` create a private `DRAFT`/`SETUP_ONLY` tenant with owner membership, default roles/location/storefront draft, status history, and audit event in one transaction. Requires a phone-verified session with confirmed TOTP; account signup/login, TOTP UX, full onboarding fields, and endpoint integration tests remain. |
-| Password login | Not started | Credential schema exists; login endpoint, adaptive hash verification, abuse controls, and TOTP step-up remain. |
+| Password login | Not started | Credential hashes are created at signup; login endpoint, password verification, abuse controls, and TOTP step-up remain. |
 | TOTP enrollment, verification, and recovery codes | Not started | Storage fields exist; encryption key management, verification services, and flows remain to be built. |
 | Password reset/change | Not started | Storage fields exist; verification delivery, one-use token handling, revocation, and UX remain to be built. |
 | Platform/store authorization separation | In progress | Separate platform-role records and shop permission lookup exist; platform permission checks, bootstrap, routes, and isolation tests remain. |
@@ -44,7 +44,7 @@ This document tracks implementation, not product requirements. A feature is mark
 
 ## Open configuration and policy gates
 
-- Select and configure an SMS/OTP provider before phone verification or recovery can be used outside tests.
+- Select and configure an SMS/OTP provider and per-IP throttling before phone verification or recovery can be used in production.
 - Configure a PostgreSQL connection for each development, test, staging, and production environment; production credentials are not present in the repository.
 - Select hosting/DNS/TLS and private file-storage providers before enabling custom domains or evidence uploads.
 - Set actual BDT plan prices and payment instructions before accepting subscriptions.
@@ -60,6 +60,10 @@ This document tracks implementation, not product requirements. A feature is mark
 - Session profile/logout routes are implemented; integration checks cover active, expired, and revoked sessions plus cross-origin logout rejection. PostgreSQL adapter sessions are pinned to UTC to preserve expiry comparisons.
 - Store creation was exercised against temporary PostgreSQL 18: unauthenticated `401`, cross-origin `403`, missing TOTP `403`, unknown-field `400`, successful draft creation `201`, and duplicate slug `409`; persisted records included one owner membership, four roles, one location, one private storefront, two status-history rows, and one audit event.
 - Latest isolated locked-dependency validation passed lint, TypeScript, Prisma schema validation, and production build. The repository's existing `node_modules` contains Prisma 6.19 instead of the lockfile's 7.10.1; validation used a clean isolated install and did not replace workspace dependencies.
+- Prisma configuration no longer requires `DATABASE_URL` for client generation. A clean install without that variable passed `npm run db:generate`, lint, type-check, schema validation, and production build; `db:migrate:deploy` still explicitly rejects a missing URL.
+- Signup and phone verification routes, registration UI, OTP challenge migration, and explicit local-only delivery policy are implemented for development; provider setup, per-IP throttling, and production verification remain before marking the flow done.
+- Local signup/verification integration passed against temporary PostgreSQL 18: invalid phone `400`, cross-origin `403`, signup `202`, resend cooldown `429`, incorrect-code attempt cap `429`, successful verification `200`, one-time challenge deletion, active profile lookup, and 12-hour session issuance. The browser completed registration and reached the required TOTP setup gate.
+- Production-mode signup and verification both returned `503 INTEGRATION_UNAVAILABLE` with local OTP mode set, returned no code, and created no account.
 - Build tooling ran under Node 22.14 in this environment, below the repository's declared Node `>=22.18.0` requirement. Production support still requires the declared runtime.
 
 Update this document in the same change that materially changes implementation status. Do not mark an integration done until it has been configured and tested in the intended environment.

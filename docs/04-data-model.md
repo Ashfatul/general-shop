@@ -37,6 +37,7 @@ User/Shop/Record --< AuditEvent
 - **User:** `id`, normalized unique phone, optional email, status, locale, timestamps. Credentials and authenticators are separate security records.
 - **Credential:** `user_id`, adaptive password hash, password-updated time, and credential status. Never store plaintext/reversible password.
 - **Session:** user, hashed opaque token, created/last-used/expiry/revocation times, safe device metadata.
+- **PhoneVerificationChallenge:** user, Argon2id-hashed code, five-minute expiry, attempt count, consumed time; retain only for the short verification lifecycle.
 - **TotpFactor:** user, encrypted secret, confirmed/disabled timestamps, key version. Never expose the secret after enrollment.
 - **RecoveryCode:** user, one-way hash, consumed timestamp; issue once, display once, rotate by invalidating prior set.
 - **PasswordResetChallenge:** user, hashed single-use token, expiry, attempt/consumed time; delivery challenge is separately rate-limited.

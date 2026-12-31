@@ -54,7 +54,7 @@ export function Dashboard() {
             </div>
             <span className="journey-state">
               <Icon name="clock" />
-              {t("planned")}
+              {t("inProgress")}
             </span>
           </article>
           <article className="journey-item">

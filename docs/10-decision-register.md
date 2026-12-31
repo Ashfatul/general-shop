@@ -121,6 +121,13 @@ This register is the source of truth for product and implementation choices. Dec
 - **Reason:** Gives each store control of its identity while limiting cross-tenant routing and content-injection risk.
 - **Consequence:** Custom-domain onboarding stays disabled until hosting supports secure automated validation and certificate provisioning; platform subdomain remains fallback.
 
+## D-018 — Phone signup verification policy
+
+- **Status:** Accepted for the development implementation; production delivery remains gated.
+- **Decision:** Signup accepts validated Bangladesh mobile numbers and 12–128-character passwords, hashed with Argon2id. Verification uses a random six-digit code with a five-minute lifetime, five attempts, a 60-second resend cooldown, and a maximum of three issues per phone per hour. A successful verification creates a 12-hour session.
+- **Reason:** The flow needs explicit, testable security limits before an SMS provider is selected.
+- **Consequence:** Only the explicit development adapter may return the fresh code in its HTTP response. Production remains unavailable until an approved provider and per-IP abuse controls are configured.
+
 ## Open production gates (not undocumented assumptions)
 
 These are intentionally unresolved operational selections, not product behavior:

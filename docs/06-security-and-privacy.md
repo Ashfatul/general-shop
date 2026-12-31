@@ -10,13 +10,15 @@ Protect shop data from cross-tenant access, credential abuse, unauthorized staff
 
 - Phone number is the primary account identifier; normalize to E.164 after validating supported Bangladesh numbers.
 - New accounts verify phone ownership before shop creation or order management.
-- Credentials: use a maintained password hashing library with an adaptive hash. Passwordless login is outside the baseline and requires a separately approved decision. Never implement cryptography directly.
+- Passwords are 12–128 Unicode characters, with no composition rules; use Argon2id for password hashes. Passwordless login is outside the baseline and requires a separately approved decision. Never implement cryptography directly.
+- Phone-verification codes are random six-digit values, valid for five minutes, limited to five attempts, with a 60-second resend cooldown and at most three issues per phone per hour. Store only an adaptive hash; consume a successful challenge once and delete its record.
 - Store owners and every platform administrator must enroll TOTP before store activation or platform-admin actions. Staff MFA can be required by the owner for sensitive roles.
 - Store TOTP seeds encrypted at rest with managed key material; recovery codes are high-entropy, stored only as hashes, shown once, and invalidated on rotation.
 - Password reset requires verified-phone challenge, short-lived one-use reset token, attempt limits, generic responses, and revocation of all other active sessions.
 - Authenticated password changes require current password or strong recent reauthentication, then revoke other sessions and notify the verified account contact.
 - TOTP loss requires unused recovery code or an audited support recovery procedure; support staff cannot read a factor secret or silently bypass MFA.
-- Production phone verification/recovery requires a selected SMS provider, secret management, rate limits, delivery monitoring, and abuse handling. Local development uses a non-production adapter; no fixed OTP is allowed in production.
+- Production phone verification/recovery requires a selected SMS provider, secret management, per-IP and per-phone rate limits, delivery monitoring, and abuse handling. Local development may explicitly set `OTP_DELIVERY_MODE=local`; only in `NODE_ENV=development` does that adapter return a fresh code in the response, and it never logs the code. Without a configured provider, production signup returns `503` without creating an account. No fixed OTP is allowed in any environment.
+- A phone-verification session expires after 12 hours. TOTP enrollment and password login remain separate required follow-up workflows.
 - Use opaque, rotated sessions in Secure, HttpOnly, SameSite cookies; protect state-changing requests against CSRF.
 - Rate limit login, signup, recovery, OTP issue/verification, and public checkout.
 - Generic recovery responses prevent account enumeration.

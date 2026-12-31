@@ -47,6 +47,8 @@ npm run db:migrate:dev
 npm run dev
 ```
 
+The example `.env` enables a local-only, randomly generated phone-verification code in the development response. It is not sent by SMS and is unavailable when `NODE_ENV` is production. Do not use this adapter in production; signup stays disabled until an SMS provider is configured.
+
 Open [http://localhost:3000](http://localhost:3000). Quality checks:
 
 ```bash
@@ -54,6 +56,8 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+The Prisma client is generated automatically before `npm run dev`, `npm run typecheck`, and `npm run build`; standalone `npm run db:generate` also works without `DATABASE_URL`. Database migrations still require a configured `DATABASE_URL`.
 
 ## Project status
 
