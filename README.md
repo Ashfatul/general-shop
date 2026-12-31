@@ -2,7 +2,7 @@
 
 General Shop is a mobile-first shop operations and online-ordering application for small retailers in Bangladesh. It brings point of sale, products, stock, purchasing, customers, orders, reports, and staff controls into one maintainable application.
 
-This repository starts as a documentation-first project. The product and implementation baseline is defined in [`docs/00-project-plan.md`](docs/00-project-plan.md); detailed requirements live in the other files under [`docs/`](docs/).
+The product and implementation baseline is defined in [`docs/00-project-plan.md`](docs/00-project-plan.md); detailed requirements live in the other files under [`docs/`](docs/). The initial Next.js application foundation is now in place.
 
 ## Product baseline
 
@@ -29,9 +29,26 @@ This repository starts as a documentation-first project. The product and impleme
 | [Roadmap](docs/09-roadmap.md) | Ordered implementation and launch plan |
 | [Decision register](docs/10-decision-register.md) | Explicit baseline decisions and production gates |
 
+## Run locally
+
+Requirements: Node.js 22.18.0 or later and npm.
+
+```bash
+npm ci
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Quality checks:
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
+
 ## Project status
 
-Documentation and product definition only. No application code, payment-provider credentials, or live integrations have been created.
+Phase 0 has started: Next.js app shell, responsive navigation, English/Bangla UI scaffold, PWA manifest, and liveness endpoint. Shop data, authentication, persistence, and business workflows are not connected yet. The preview intentionally contains no fabricated shop records. See the [roadmap](docs/09-roadmap.md) for phase boundaries.
 
 ## Start here
 

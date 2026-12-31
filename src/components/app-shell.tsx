@@ -1,0 +1,220 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { useLocale } from "@/components/locale-provider";
+import { Icon, type IconName } from "@/components/icon";
+import type { MessageKey } from "@/i18n/messages";
+
+const navigation: { href: string; label: MessageKey; icon: IconName }[] = [
+  { href: "/", label: "home", icon: "home" },
+  { href: "/sell", label: "sell", icon: "sell" },
+  { href: "/orders", label: "orders", icon: "orders" },
+  { href: "/products", label: "products", icon: "products" },
+  { href: "/inventory", label: "inventory", icon: "inventory" },
+  { href: "/customers", label: "customers", icon: "customers" },
+  { href: "/purchases", label: "purchases", icon: "purchases" },
+  { href: "/reports", label: "reports", icon: "reports" },
+  { href: "/settings", label: "settings", icon: "settings" },
+];
+
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+function Brand() {
+  const { t } = useLocale();
+
+  return (
+    <Link aria-label={t("brand")} className="brand" href="/">
+      <span aria-hidden="true" className="brand-mark">
+        G
+      </span>
+      <span className="brand-name">{t("brand")}</span>
+    </Link>
+  );
+}
+
+function NavigationLink({
+  href,
+  label,
+  icon,
+  active,
+  onNavigate,
+}: {
+  href: string;
+  label: MessageKey;
+  icon: IconName;
+  active: boolean;
+  onNavigate?: () => void;
+}) {
+  const { t } = useLocale();
+
+  return (
+    <Link
+      aria-current={active ? "page" : undefined}
+      className={`nav-link${active ? " is-active" : ""}`}
+      href={href}
+      onClick={onNavigate}
+    >
+      <Icon className="nav-icon" name={icon} />
+      <span>{t(label)}</span>
+    </Link>
+  );
+}
+
+function LanguageSwitcher() {
+  const { locale, setLocale, t } = useLocale();
+  const nextLocale = locale === "en" ? "bn" : "en";
+
+  return (
+    <button
+      aria-label={`${t("language")}: ${nextLocale === "bn" ? "বাংলা" : "English"}`}
+      className="language-button"
+      onClick={() => setLocale(nextLocale)}
+      type="button"
+    >
+      <Icon name="language" />
+      <span>{nextLocale === "bn" ? "বাংলা" : "English"}</span>
+    </button>
+  );
+}
+
+export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
+  const pathname = usePathname();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { t } = useLocale();
+  const primaryNavigation = navigation.slice(0, 3);
+  const moreNavigation = navigation.slice(3);
+
+  return (
+    <div className="app-frame">
+      <aside aria-label={t("mobileNavigation")} className="desktop-sidebar">
+        <Brand />
+        <div className="workspace-card">
+          <span className="workspace-avatar" aria-hidden="true">
+            GS
+          </span>
+          <span className="workspace-copy">
+            <span className="workspace-label">{t("workspace")}</span>
+            <span className="workspace-status">
+              <span className="status-dot" />
+              {t("notConfigured")}
+            </span>
+          </span>
+          <Icon className="workspace-chevron" name="chevron" />
+        </div>
+        <nav aria-label={t("mobileNavigation")} className="desktop-nav">
+          <span className="nav-caption">{t("overview")}</span>
+          {navigation.map((item) => (
+            <NavigationLink
+              active={isActive(pathname, item.href)}
+              href={item.href}
+              icon={item.icon}
+              key={item.href}
+              label={item.label}
+            />
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <span className="phase-icon" aria-hidden="true">
+            <Icon name="spark" />
+          </span>
+          <span>
+            <strong>{t("phaseFoundation")}</strong>
+            <span className="sidebar-phase-copy">{t("inProgress")}</span>
+          </span>
+        </div>
+      </aside>
+
+      <div className="app-main">
+        <header className="topbar">
+          <div className="mobile-brand">
+            <Brand />
+          </div>
+          <div className="topbar-context">
+            <span className="topbar-context-label">{t("workspace")}</span>
+            <span className="topbar-context-value">
+              <span className="status-dot" />
+              {t("notConfigured")}
+            </span>
+          </div>
+          <div className="topbar-actions">
+            <span className="online-indicator">
+              <span className="status-dot" />
+              {t("previewLabel")}
+            </span>
+            <LanguageSwitcher />
+            <span aria-hidden="true" className="user-avatar">
+              GS
+            </span>
+          </div>
+        </header>
+
+        <div className="page-slot">{children}</div>
+      </div>
+
+      <nav aria-label={t("mobileNavigation")} className="mobile-bottom-nav">
+        {primaryNavigation.map((item) => (
+          <NavigationLink
+            active={isActive(pathname, item.href)}
+            href={item.href}
+            icon={item.icon}
+            key={item.href}
+            label={item.label}
+            onNavigate={() => setMoreOpen(false)}
+          />
+        ))}
+        <button
+          aria-controls="mobile-more-menu"
+          aria-expanded={moreOpen}
+          className={`nav-link more-button${moreOpen ? " is-active" : ""}`}
+          onClick={() => setMoreOpen((open) => !open)}
+          type="button"
+        >
+          <Icon className="nav-icon" name="more" />
+          <span>{t("more")}</span>
+        </button>
+      </nav>
+
+      {moreOpen ? (
+        <div className="mobile-more-layer">
+          <button
+            aria-label={t("closeMenu")}
+            className="mobile-more-backdrop"
+            onClick={() => setMoreOpen(false)}
+            type="button"
+          />
+          <nav
+            aria-label={t("allSections")}
+            className="mobile-more-menu"
+            id="mobile-more-menu"
+          >
+            <div className="mobile-more-heading">
+              <strong>{t("allSections")}</strong>
+              <button
+                aria-label={t("closeMenu")}
+                className="icon-button"
+                onClick={() => setMoreOpen(false)}
+                type="button"
+              >
+                ×
+              </button>
+            </div>
+            {moreNavigation.map((item) => (
+              <NavigationLink
+                active={isActive(pathname, item.href)}
+                href={item.href}
+                icon={item.icon}
+                key={item.href}
+                label={item.label}
+                onNavigate={() => setMoreOpen(false)}
+              />
+            ))}
+          </nav>
+        </div>
+      ) : null}
+    </div>
+  );
+}
