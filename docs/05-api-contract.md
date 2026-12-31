@@ -127,6 +127,12 @@ All routes below require a platform session, TOTP, and the named platform permis
 
 This inventory defines resource boundaries, not a requirement to create every endpoint in one release. Each endpoint must document schema, permission, side effects, errors, and rate limit before implementation.
 
+### Implemented store-draft creation
+
+`POST /api/v1/stores` is available to an authenticated, phone-verified account with a confirmed TOTP factor and an MFA-verified session; it also requires a same-origin request. Its JSON body allows only `name` (2–100 characters), `slug` (3–40 lowercase ASCII letters/numbers separated by single hyphens), and optional `defaultLocale` (`bn` or `en`, default `bn`). Unknown fields and invalid values return `400 VALIDATION_ERROR`; an occupied slug returns `409 CONFLICT`; missing/invalid session returns `401 UNAUTHENTICATED`; absent or unverified TOTP returns `403 MFA_REQUIRED`.
+
+Creation is one database transaction: it creates a `DRAFT`/`SETUP_ONLY` shop, active owner membership, default Owner/Manager/Cashier/Stock clerk roles and permission grants, one default location, a private storefront profile, review/service status history, and a shop audit event. It does not approve the store, create a subscription, publish the storefront, or set a public/custom domain. Success returns `201` with the persisted store state and request ID. The owner-facing form is at `/onboarding`; account registration and login remain unimplemented, so a valid session is currently a prerequisite not yet obtainable through the app UI.
+
 ## 5. Permission mapping
 
 | Operation | Minimum permission |

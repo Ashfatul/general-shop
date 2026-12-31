@@ -31,13 +31,18 @@ export function Dashboard() {
         </div>
       </section>
 
+      <Link className="primary-link dashboard-create-store" href="/onboarding">
+        {t("createStoreButton")}
+        <Icon name="arrow" />
+      </Link>
+
       <section aria-labelledby="setup-progress" className="progress-section">
         <div className="section-heading">
           <div>
             <h2 id="setup-progress">{t("setupProgress")}</h2>
             <p>{t("setupProgressText")}</p>
           </div>
-          <span className="phase-badge phase-badge-muted">{t("previewOnly")}</span>
+          <span className="phase-badge phase-badge-muted">{t("inProgress")}</span>
         </div>
 
         <div className="journey-list">
@@ -60,7 +65,7 @@ export function Dashboard() {
             </div>
             <span className="journey-state">
               <Icon name="clock" />
-              {t("planned")}
+              {t("inProgress")}
             </span>
           </article>
           <article className="journey-item">

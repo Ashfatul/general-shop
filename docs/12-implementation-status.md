@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Last updated:** 2026-12-31
+**Last updated:** 2027-01-01
 
 This document tracks implementation, not product requirements. A feature is marked **Done** only after its implementation and relevant verification pass. Requirements remain authoritative in the linked product, security, API, and operations documents.
 
@@ -23,6 +23,7 @@ This document tracks implementation, not product requirements. A feature is mark
 | Database readiness probe | Done | Liveness is separate from `/api/v1/health/ready`; verified 503 without database configuration and 200 with a migrated PostgreSQL instance. Production monitoring/alert wiring remains unconfigured. |
 | Account signup and phone verification | Not started | SMS provider selection and credentials are a production gate; no OTP route or delivery adapter is implemented. |
 | Session resolution and revocation boundary | In progress | Opaque hashed cookies, active/verified-account checks, expiry/revocation enforcement, `/api/v1/me`, and same-origin logout are implemented; login issuance flow and session policy remain. |
+| Owner draft-store creation | In progress | `/onboarding` form and `POST /api/v1/stores` create a private `DRAFT`/`SETUP_ONLY` tenant with owner membership, default roles/location/storefront draft, status history, and audit event in one transaction. Requires a phone-verified session with confirmed TOTP; account signup/login, TOTP UX, full onboarding fields, and endpoint integration tests remain. |
 | Password login | Not started | Credential schema exists; login endpoint, adaptive hash verification, abuse controls, and TOTP step-up remain. |
 | TOTP enrollment, verification, and recovery codes | Not started | Storage fields exist; encryption key management, verification services, and flows remain to be built. |
 | Password reset/change | Not started | Storage fields exist; verification delivery, one-use token handling, revocation, and UX remain to be built. |
@@ -33,7 +34,7 @@ This document tracks implementation, not product requirements. A feature is mark
 
 | Phase | Status | Remaining outcome |
 |---|---|---|
-| 1 — SaaS administration and onboarding | Not started | Owner onboarding, review/admin console, configured plans, payment reconciliation, storefront editor, domain verification/TLS. |
+| 1 — SaaS administration and onboarding | In progress | Private draft-store creation has started. Owner signup/login, full onboarding, review/admin console, configured plans, payment reconciliation, storefront editor, and domain verification/TLS remain. |
 | 2 — Catalog and inventory setup | Not started | Product/category management, staff invitations, imports/exports, searchable catalog. |
 | 3 — Inventory ledger | Not started | Stock movement, balances, receiving, counts, expiry, transfers. |
 | 4 — POS and receipts | Not started | Checkout, tenders, receipts, returns, offline queue and reconciliation. |
@@ -57,6 +58,8 @@ This document tracks implementation, not product requirements. A feature is mark
 - Initial migration applied to temporary PostgreSQL 18; a cross-tenant role-assignment attempt was rejected by the database constraint.
 - Production readiness endpoint returned 503 with no database configuration and 200 after connecting to a migrated PostgreSQL instance.
 - Session profile/logout routes are implemented; integration checks cover active, expired, and revoked sessions plus cross-origin logout rejection. PostgreSQL adapter sessions are pinned to UTC to preserve expiry comparisons.
+- Store creation was exercised against temporary PostgreSQL 18: unauthenticated `401`, cross-origin `403`, missing TOTP `403`, unknown-field `400`, successful draft creation `201`, and duplicate slug `409`; persisted records included one owner membership, four roles, one location, one private storefront, two status-history rows, and one audit event.
+- Latest isolated locked-dependency validation passed lint, TypeScript, Prisma schema validation, and production build. The repository's existing `node_modules` contains Prisma 6.19 instead of the lockfile's 7.10.1; validation used a clean isolated install and did not replace workspace dependencies.
 - Build tooling ran under Node 22.14 in this environment, below the repository's declared Node `>=22.18.0` requirement. Production support still requires the declared runtime.
 
 Update this document in the same change that materially changes implementation status. Do not mark an integration done until it has been configured and tested in the intended environment.

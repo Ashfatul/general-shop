@@ -24,10 +24,10 @@ export const messages = {
     foundationPreview: "Foundation preview",
     noShopData: "No shop data is connected yet",
     noShopDataText:
-      "This is a SaaS workspace preview. Sign-in, two-factor security, store approval, billing, and saved business records are not connected yet. No sample stores or payments are shown.",
-    setupProgress: "Store onboarding preview",
+      "Private draft-store creation is built, but sign-in and two-factor setup are not connected yet. No sample stores or payments are shown.",
+    setupProgress: "Store onboarding progress",
     setupProgressText:
-      "Owners will register, secure their account, create a store, complete review and billing, then publish their landing page.",
+      "Draft creation is ready for signed-in accounts. Account security, full owner setup, review, billing, and publishing are still being built.",
     currentPhase: "Current phase",
     phaseName: "Application foundation",
     inProgress: "In progress",
@@ -36,7 +36,7 @@ export const messages = {
     accountSetup: "Secure your account",
     accountSetupText: "Verify your phone, set a password, enable 2FA, and save recovery codes.",
     shopCatalog: "Create your store",
-    shopCatalogText: "Set store details, build your landing page, and prepare your catalog.",
+    shopCatalogText: "Create a private store draft and continue setup.",
     reviewAndBilling: "Review and subscription",
     reviewAndBillingText: "Track platform approval, plan, invoice, and payment verification.",
     pointOfSale: "Publish and operate",
@@ -62,6 +62,40 @@ export const messages = {
     sectionPlaceholderTitle: "Coming in a later build step",
     sectionPlaceholderText:
       "We are building the core account, shop, and data boundaries before enabling this workflow.",
+    createStoreTitle: "Create your store",
+    createStoreIntro:
+      "Start with the store name, its unique platform link, and the language used by default.",
+    checkingAccount: "Checking your signed-in account…",
+    signInRequiredTitle: "Sign in to continue",
+    signInRequiredForStore:
+      "A verified account is required before a store can be created.",
+    signInNotAvailableYet:
+      "Account registration and sign-in are not connected in this build yet.",
+    twoFactorRequiredTitle: "Secure your account with two-factor authentication",
+    twoFactorRequiredForStore:
+      "A confirmed authenticator and a session verified with two-factor authentication are required before creating a store.",
+    twoFactorNotAvailableYet:
+      "Two-factor enrollment and verification screens are not connected in this build yet.",
+    storeAccessCheckFailed: "We could not check your account.",
+    storeBasicsTitle: "Store basics",
+    storeBasicsText:
+      "This creates a private draft only. It does not publish a storefront, approve the store, or start a subscription.",
+    storeNameLabel: "Store name",
+    storeLinkLabel: "Store link",
+    storeLinkHelp:
+      "Use 3–40 lowercase English letters or numbers. Single hyphens are allowed.",
+    storeLanguageLabel: "Default language",
+    bangla: "Bangla",
+    english: "English",
+    storeDraftPrivacy:
+      "A default location, owner access, staff roles, and private storefront draft will be prepared.",
+    createStoreButton: "Create private draft",
+    creatingStore: "Creating…",
+    storeCreateFailed: "The store could not be created.",
+    networkRequestFailed: "A connection error occurred. Check your connection and try again.",
+    storeCreatedLabel: "Draft created",
+    storeCreatedDraftText:
+      "Your store is private and setup-only. Complete onboarding and wait for platform approval before publishing.",
   },
   bn: {
     brand: "জেনারেল শপ",
@@ -88,10 +122,10 @@ export const messages = {
     foundationPreview: "প্রাথমিক সংস্করণ",
     noShopData: "এখনও কোনো দোকানের তথ্য যুক্ত নেই",
     noShopDataText:
-      "এটি SaaS ওয়ার্কস্পেসের প্রিভিউ। সাইন ইন, দুই-ধাপ নিরাপত্তা, দোকান অনুমোদন, বিলিং এবং সংরক্ষিত ব্যবসায়িক তথ্য এখনও যুক্ত হয়নি। এখানে কোনো বানানো দোকান বা পেমেন্ট নেই।",
-    setupProgress: "দোকান অনবোর্ডিং প্রিভিউ",
+      "ব্যক্তিগত খসড়া দোকান তৈরির ব্যবস্থা আছে, তবে সাইন-ইন ও দুই-ধাপ নিরাপত্তা এখনও যুক্ত হয়নি। এখানে কোনো বানানো দোকান বা পেমেন্ট নেই।",
+    setupProgress: "দোকান অনবোর্ডিংয়ের অগ্রগতি",
     setupProgressText:
-      "মালিক অ্যাকাউন্ট তৈরি ও নিরাপদ করবেন, দোকান তৈরি করবেন, পর্যালোচনা ও বিলিং শেষ করে ল্যান্ডিং পেজ প্রকাশ করবেন।",
+      "সাইন-ইন করা অ্যাকাউন্ট খসড়া তৈরি করতে পারে। অ্যাকাউন্ট নিরাপত্তা, সম্পূর্ণ সেটআপ, পর্যালোচনা, বিলিং ও প্রকাশের কাজ চলছে।",
     currentPhase: "বর্তমান ধাপ",
     phaseName: "অ্যাপ্লিকেশনের ভিত্তি",
     inProgress: "চলমান",
@@ -100,7 +134,7 @@ export const messages = {
     accountSetup: "অ্যাকাউন্ট নিরাপদ করুন",
     accountSetupText: "ফোন যাচাই, পাসওয়ার্ড, ২-ধাপ নিরাপত্তা এবং রিকভারি কোড।",
     shopCatalog: "আপনার দোকান তৈরি করুন",
-    shopCatalogText: "দোকানের তথ্য দিন, ল্যান্ডিং পেজ বানান এবং পণ্য প্রস্তুত করুন।",
+    shopCatalogText: "একটি ব্যক্তিগত খসড়া স্টোর তৈরি করে সেটআপ চালিয়ে যান।",
     reviewAndBilling: "পর্যালোচনা ও সাবস্ক্রিপশন",
     reviewAndBillingText: "অনুমোদন, প্ল্যান, ইনভয়েস এবং পেমেন্ট যাচাইয়ের অবস্থা দেখুন।",
     pointOfSale: "প্রকাশ করুন ও পরিচালনা করুন",
@@ -126,6 +160,40 @@ export const messages = {
     sectionPlaceholderTitle: "পরবর্তী ধাপে আসছে",
     sectionPlaceholderText:
       "এই কাজ চালু করার আগে অ্যাকাউন্ট, দোকান এবং তথ্যের নিরাপদ ভিত্তি তৈরি করা হচ্ছে।",
+    createStoreTitle: "আপনার দোকান তৈরি করুন",
+    createStoreIntro:
+      "দোকানের নাম, অনন্য প্ল্যাটফর্ম লিংক এবং ডিফল্ট ভাষা দিয়ে শুরু করুন।",
+    checkingAccount: "আপনার সাইন-ইন করা অ্যাকাউন্ট যাচাই হচ্ছে…",
+    signInRequiredTitle: "চালিয়ে যেতে সাইন ইন করুন",
+    signInRequiredForStore:
+      "দোকান তৈরি করার আগে একটি যাচাইকৃত অ্যাকাউন্ট প্রয়োজন।",
+    signInNotAvailableYet:
+      "এই সংস্করণে অ্যাকাউন্ট নিবন্ধন ও সাইন-ইন এখনও যুক্ত হয়নি।",
+    twoFactorRequiredTitle: "দুই-ধাপ যাচাইকরণ দিয়ে অ্যাকাউন্ট সুরক্ষিত করুন",
+    twoFactorRequiredForStore:
+      "দোকান তৈরি করার আগে নিশ্চিত করা অথেনটিকেটর এবং দুই-ধাপ যাচাইকৃত সেশন প্রয়োজন।",
+    twoFactorNotAvailableYet:
+      "এই সংস্করণে দুই-ধাপ সেটআপ ও যাচাইয়ের স্ক্রিন এখনও যুক্ত হয়নি।",
+    storeAccessCheckFailed: "আপনার অ্যাকাউন্ট যাচাই করা যায়নি।",
+    storeBasicsTitle: "দোকানের প্রাথমিক তথ্য",
+    storeBasicsText:
+      "এতে শুধু একটি ব্যক্তিগত খসড়া তৈরি হবে। স্টোরফ্রন্ট প্রকাশ, অনুমোদন বা সাবস্ক্রিপশন শুরু হবে না।",
+    storeNameLabel: "দোকানের নাম",
+    storeLinkLabel: "দোকানের লিংক",
+    storeLinkHelp:
+      "৩–৪০টি ছোট হাতের ইংরেজি অক্ষর বা সংখ্যা ব্যবহার করুন। একক হাইফেন ব্যবহার করা যাবে।",
+    storeLanguageLabel: "ডিফল্ট ভাষা",
+    bangla: "বাংলা",
+    english: "ইংরেজি",
+    storeDraftPrivacy:
+      "ডিফল্ট লোকেশন, মালিকের প্রবেশাধিকার, কর্মীদের ভূমিকা এবং ব্যক্তিগত স্টোরফ্রন্ট খসড়া তৈরি হবে।",
+    createStoreButton: "ব্যক্তিগত খসড়া তৈরি করুন",
+    creatingStore: "তৈরি হচ্ছে…",
+    storeCreateFailed: "দোকান তৈরি করা যায়নি।",
+    networkRequestFailed: "সংযোগে সমস্যা হয়েছে। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+    storeCreatedLabel: "খসড়া তৈরি হয়েছে",
+    storeCreatedDraftText:
+      "আপনার দোকান ব্যক্তিগত ও সেটআপ পর্যায়ে আছে। প্রকাশের আগে অনবোর্ডিং শেষ করে প্ল্যাটফর্ম অনুমোদনের জন্য অপেক্ষা করুন।",
   },
 } as const;
 

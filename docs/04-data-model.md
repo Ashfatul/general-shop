@@ -42,7 +42,7 @@ User/Shop/Record --< AuditEvent
 - **PasswordResetChallenge:** user, hashed single-use token, expiry, attempt/consumed time; delivery challenge is separately rate-limited.
 - **Shop:** `id`, created-by user, name, unique platform slug, currency, timezone, default locale, validated settings, `review_status`, `service_status`, and timestamps.
 - **Membership:** `shop_id`, `user_id`, role reference, status, invited/accepted timestamps; unique active membership per pair.
-- **Role / Permission:** system role templates plus shop-specific role grants. Permission keys are stable strings, not labels.
+- **Role / Permission:** system role templates plus shop-specific role grants. Permission keys are stable strings, not labels; the default Owner, Manager, Cashier, and Stock clerk grants are defined in the [SaaS role matrix](./11-saas-platform.md#store-roles).
 - **Location:** `shop_id`, name, address, type, status. MVP may expose one default location but must not assume a location-less inventory model.
 - **PlatformRoleGrant:** user, platform role (`super_admin`, `billing_admin`, `support_operator`), granted/revoked by, reason, timestamps. This is separate from shop membership.
 

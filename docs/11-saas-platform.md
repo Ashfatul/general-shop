@@ -9,6 +9,17 @@ This document defines the commercial and platform-administration layer around th
 - **Store manager, cashier, stock clerk:** operate only within permissions granted for a specific store.
 - A user may have different roles in different stores. Membership in one store never grants access to another.
 
+Every new store receives these system roles and permission grants in the same transaction that creates its owner membership:
+
+| Default role | Initial permissions |
+|---|---|
+| Owner | All shop permissions: `catalog.read`, `catalog.write`, `sales.read`, `sales.create`, `sales.discount.override`, `sales.void`, `sales.return`, `payments.verify`, `inventory.read`, `inventory.receive`, `inventory.adjust`, `inventory.count`, `customers.read`, `customers.write`, `orders.read`, `orders.manage`, `reports.read`, `data.export`, `staff.manage`, `settings.manage`. |
+| Manager | `catalog.read`, `catalog.write`, `sales.read`, `sales.create`, `sales.discount.override`, `sales.void`, `sales.return`, `payments.verify`, `inventory.read`, `inventory.receive`, `inventory.adjust`, `inventory.count`, `customers.read`, `customers.write`, `orders.read`, `orders.manage`, `reports.read`, `data.export`. |
+| Cashier | `catalog.read`, `sales.read`, `sales.create`, `customers.read`, `orders.read`. |
+| Stock clerk | `catalog.read`, `inventory.read`, `inventory.receive`, `inventory.adjust`, `inventory.count`. |
+
+These are initial least-privilege templates, not implicit platform roles. Any later role editor must keep grants within the store owner's authority and audit permission changes.
+
 ### Platform roles
 - **Super administrator:** manages platform staff, store review/status, all plan configuration, billing policy, domain support configuration, and platform-level settings.
 - **Billing administrator:** manages plans, invoices, payment submissions, verification, subscription status, and billing reports.
