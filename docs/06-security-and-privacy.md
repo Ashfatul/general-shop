@@ -1,5 +1,7 @@
 # Security and Privacy
 
+This document defines required controls. Verified implementation progress and remaining work are tracked in [Implementation Status](12-implementation-status.md); a schema field alone does not count as an implemented security workflow.
+
 ## 1. Security objectives
 
 Protect shop data from cross-tenant access, credential abuse, unauthorized staff activity, payment misrepresentation, accidental loss, and unsafe offline persistence. Treat personal information and payment references as sensitive.

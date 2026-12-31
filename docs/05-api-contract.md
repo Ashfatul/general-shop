@@ -46,6 +46,10 @@ Messages are localized where supported; clients branch on code, not message. Nev
 
 ## 4. Endpoint inventory
 
+### Health
+- `GET /api/v1/health` — liveness only; does not imply database or provider readiness.
+- `GET /api/v1/health/ready` — checks PostgreSQL availability; returns `503` without disclosing connection details when the dependency is unavailable.
+
 ### Session and membership
 - `POST /auth/signup` — create account and initiate phone verification.
 - `POST /auth/verify-phone` — validate one-time code.

@@ -7,7 +7,11 @@ const globalForPrisma = globalThis as typeof globalThis & {
   prisma?: PrismaClient;
 };
 
-function createPrismaClient() {
+export function getPrismaClient() {
+  if (globalForPrisma.prisma) {
+    return globalForPrisma.prisma;
+  }
+
   const connectionString = process.env.DATABASE_URL;
 
   if (!connectionString) {
@@ -19,16 +23,17 @@ function createPrismaClient() {
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 10_000,
     max: 10,
+    options: "-c timezone=UTC",
   });
 
-  return new PrismaClient({
+  const prisma = new PrismaClient({
     adapter,
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
-}
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+  if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.prisma = prisma;
+  }
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+  return prisma;
 }

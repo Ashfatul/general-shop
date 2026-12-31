@@ -33,6 +33,7 @@ The product and implementation baseline is defined in [`docs/00-project-plan.md`
 | [Roadmap](docs/09-roadmap.md) | Ordered implementation and launch plan |
 | [Decision register](docs/10-decision-register.md) | Explicit baseline decisions and production gates |
 | [SaaS platform](docs/11-saas-platform.md) | Store lifecycle, platform administration, subscriptions, custom domains, and account security |
+| [Implementation status](docs/12-implementation-status.md) | Verified work, unfinished phases, and external setup gates |
 
 ## Run locally
 
@@ -56,7 +57,7 @@ npm run build
 
 ## Project status
 
-Phase 0 is in progress: Next.js app shell, responsive navigation, English/Bangla UI scaffold, PWA manifest, liveness endpoint, PostgreSQL/Prisma schema for identity, tenant memberships, platform roles, SaaS billing, store domains, and audit history, plus server-side shop permission lookup. Signup, sessions, MFA, store onboarding, platform administration, and business workflows are not connected yet. The preview intentionally contains no fabricated store records. See the [roadmap](docs/09-roadmap.md) for phase boundaries.
+Phase 0 is in progress. Verified implementation and remaining work are tracked in the [implementation status](docs/12-implementation-status.md). The preview intentionally contains no fabricated store records. See the [roadmap](docs/09-roadmap.md) for phase boundaries.
 
 ## Start here
 

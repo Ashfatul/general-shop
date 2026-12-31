@@ -2,6 +2,8 @@
 
 Roadmap order is intentional: establish authorization and ledger correctness before adding channels and reporting. A phase is not complete until its exit criteria pass.
 
+Current implementation progress is tracked in [Implementation Status](12-implementation-status.md). Update that document alongside each verified milestone; roadmap exit criteria are not relaxed by marking partial work done.
+
 ## Phase 0 — Product and technical foundation
 
 **Deliver:** repository conventions, CI, app shell, design tokens, localization framework, database schema/migrations, per-store tenant context, password/session lifecycle, TOTP MFA, password recovery, separate platform/store permission contexts, audit event mechanism, health checks, environments.

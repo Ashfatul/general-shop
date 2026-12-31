@@ -5,7 +5,7 @@
 - **Application:** Next.js App Router with TypeScript, React server components for read-oriented views, and client components for interaction-heavy flows.
 - **API:** versioned same-origin HTTP JSON endpoints under `/api/v1`; UI calls the same contract as future supported clients.
 - **Database:** PostgreSQL, authoritative for identity-to-shop membership and all business records.
-- **Data access:** Prisma ORM 7 schema/migrations and generated client using the PostgreSQL `pg` driver adapter; repositories must scope business queries to an authorized tenant. Raw SQL is permitted for measured/reporting needs with tests.
+- **Data access:** Prisma ORM 7 schema/migrations and generated client using the PostgreSQL `pg` driver adapter with UTC database sessions; repositories must scope business queries to an authorized tenant. Raw SQL is permitted for measured/reporting needs with tests.
 - **Validation:** shared schema validation at HTTP and import boundaries; domain invariants enforced in application/domain services and database constraints where possible.
 - **PWA:** service worker and IndexedDB for app shell, permitted read snapshots, and pending POS command queue.
 - **Files:** private object storage for uploaded product images and generated exports; signed, short-lived access.

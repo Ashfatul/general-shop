@@ -1,7 +1,15 @@
 import "server-only";
 
 import { MembershipStatus, UserStatus } from "@/generated/prisma/client";
-import { prisma } from "@/server/db/client";
+import { getCurrentSession } from "@/server/auth/session";
+import { getPrismaClient } from "@/server/db/client";
+
+export class ShopAuthenticationRequiredError extends Error {
+  constructor() {
+    super("A verified, active session is required.");
+    this.name = "ShopAuthenticationRequiredError";
+  }
+}
 
 export class ShopAccessDeniedError extends Error {
   constructor() {
@@ -11,11 +19,16 @@ export class ShopAccessDeniedError extends Error {
 }
 
 export async function requireShopPermission(
-  userId: string,
   shopId: string,
   permissionKey: string,
 ) {
-  const membership = await prisma.membership.findUnique({
+  const session = await getCurrentSession();
+  if (!session) {
+    throw new ShopAuthenticationRequiredError();
+  }
+
+  const userId = session.user.id;
+  const membership = await getPrismaClient().membership.findUnique({
     where: {
       shopId_userId: { shopId, userId },
     },

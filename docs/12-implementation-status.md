@@ -1,0 +1,62 @@
+# Implementation Status
+
+**Last updated:** 2026-12-31
+
+This document tracks implementation, not product requirements. A feature is marked **Done** only after its implementation and relevant verification pass. Requirements remain authoritative in the linked product, security, API, and operations documents.
+
+## Status definitions
+
+- **Done:** implemented and verified.
+- **In progress:** implementation has started, but acceptance criteria are incomplete.
+- **Blocked / gated:** implementation depends on an explicitly undecided or unconfigured integration or policy.
+- **Not started:** no implementation exists beyond requirements/design.
+
+## Phase 0 — Foundation
+
+| Area | Status | Evidence / remaining work |
+|---|---|---|
+| Next.js app shell, responsive navigation, English/Bangla UI scaffold | Done | The shell and preview pages build; no authenticated business data is shown. |
+| PWA manifest and liveness endpoint | Done | `/manifest.webmanifest` and `/api/v1/health` are present. |
+| PostgreSQL persistence foundation | Done | Prisma 7 schema, generated-client configuration, and initial migration cover users/credentials/sessions/MFA records, shops/memberships/roles, platform role grants, SaaS billing, domains, and audit records. Migration was applied to temporary PostgreSQL 18. |
+| Tenant role boundary | In progress | Server-side shop permission lookup derives the user from the verified session, then requires active user and membership plus the requested permission. Composite database keys reject cross-shop role assignment and cross-shop invoice/subscription references; endpoint-level allow/deny tests remain. |
+| Dependency baseline | Done | Clean install passed with zero npm audit findings; Prisma CLI/client and PostgreSQL adapter are pinned. |
+| Database readiness probe | Done | Liveness is separate from `/api/v1/health/ready`; verified 503 without database configuration and 200 with a migrated PostgreSQL instance. Production monitoring/alert wiring remains unconfigured. |
+| Account signup and phone verification | Not started | SMS provider selection and credentials are a production gate; no OTP route or delivery adapter is implemented. |
+| Session resolution and revocation boundary | In progress | Opaque hashed cookies, active/verified-account checks, expiry/revocation enforcement, `/api/v1/me`, and same-origin logout are implemented; login issuance flow and session policy remain. |
+| Password login | Not started | Credential schema exists; login endpoint, adaptive hash verification, abuse controls, and TOTP step-up remain. |
+| TOTP enrollment, verification, and recovery codes | Not started | Storage fields exist; encryption key management, verification services, and flows remain to be built. |
+| Password reset/change | Not started | Storage fields exist; verification delivery, one-use token handling, revocation, and UX remain to be built. |
+| Platform/store authorization separation | In progress | Separate platform-role records and shop permission lookup exist; platform permission checks, bootstrap, routes, and isolation tests remain. |
+| Audit event writer and authorization tests | Not started | Database tables exist; append-only write paths and automated access tests remain. |
+
+## Later roadmap phases
+
+| Phase | Status | Remaining outcome |
+|---|---|---|
+| 1 — SaaS administration and onboarding | Not started | Owner onboarding, review/admin console, configured plans, payment reconciliation, storefront editor, domain verification/TLS. |
+| 2 — Catalog and inventory setup | Not started | Product/category management, staff invitations, imports/exports, searchable catalog. |
+| 3 — Inventory ledger | Not started | Stock movement, balances, receiving, counts, expiry, transfers. |
+| 4 — POS and receipts | Not started | Checkout, tenders, receipts, returns, offline queue and reconciliation. |
+| 5 — Customers, suppliers, reports, exports | Not started | Operational directories, replenishment, reports, alerts, audited exports. |
+| 6 — Online storefront and orders | Not started | Public catalog, phone-verified orders, fulfillment, custom-domain routing. |
+| 7 — Pilot and launch readiness | Not started | Provider setup, legal/retention decisions, operations, restore, security and usability gates. |
+
+## Open configuration and policy gates
+
+- Select and configure an SMS/OTP provider before phone verification or recovery can be used outside tests.
+- Configure a PostgreSQL connection for each development, test, staging, and production environment; production credentials are not present in the repository.
+- Select hosting/DNS/TLS and private file-storage providers before enabling custom domains or evidence uploads.
+- Set actual BDT plan prices and payment instructions before accepting subscriptions.
+- Approve terms, privacy notice, support procedures, and retention/deletion periods before production.
+
+## Latest verification
+
+- Clean isolated `npm ci`: passed; `npm audit`: zero advisories.
+- Prisma schema validation and client generation: passed.
+- ESLint, TypeScript check, and Next.js production build: passed.
+- Initial migration applied to temporary PostgreSQL 18; a cross-tenant role-assignment attempt was rejected by the database constraint.
+- Production readiness endpoint returned 503 with no database configuration and 200 after connecting to a migrated PostgreSQL instance.
+- Session profile/logout routes are implemented; integration checks cover active, expired, and revoked sessions plus cross-origin logout rejection. PostgreSQL adapter sessions are pinned to UTC to preserve expiry comparisons.
+- Build tooling ran under Node 22.14 in this environment, below the repository's declared Node `>=22.18.0` requirement. Production support still requires the declared runtime.
+
+Update this document in the same change that materially changes implementation status. Do not mark an integration done until it has been configured and tested in the intended environment.

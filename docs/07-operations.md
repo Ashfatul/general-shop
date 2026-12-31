@@ -9,6 +9,8 @@
 
 Environment configuration is validated at startup. Missing required production configuration fails deployment/readiness rather than silently disabling security or integrations.
 
+`/api/v1/health` is a liveness check only. `/api/v1/health/ready` is the readiness check and requires PostgreSQL connectivity; alerting and production probe configuration remain deployment work.
+
 ## 2. Deployment shape
 
 Deploy the Next.js application and PostgreSQL independently. Use a platform-managed database with automated backups, point-in-time recovery if available, private network access, and TLS. Use private object storage for images and exports. Keep background job processing restartable and idempotent.
