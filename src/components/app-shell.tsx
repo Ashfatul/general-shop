@@ -16,6 +16,8 @@ const navigation: { href: string; label: MessageKey; icon: IconName }[] = [
   { href: "/customers", label: "customers", icon: "customers" },
   { href: "/purchases", label: "purchases", icon: "purchases" },
   { href: "/reports", label: "reports", icon: "reports" },
+  { href: "/storefront", label: "storefront", icon: "storefront" },
+  { href: "/billing", label: "billing", icon: "billing" },
   { href: "/settings", label: "settings", icon: "settings" },
 ];
 

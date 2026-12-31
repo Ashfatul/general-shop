@@ -6,7 +6,7 @@
 
 ## 1. Product statement
 
-General Shop is a mobile-first shop management and ordering system for small retailers in Bangladesh. It helps an owner or staff member record a sale quickly, keep stock accurate, understand what is selling or expiring, manage customers and suppliers, and let customers place online orders.
+General Shop is a mobile-first, multi-tenant SaaS for small retailers in Bangladesh. A user registers, creates and manages one or more store tenants, and controls each store's operations and public landing page. Platform administrators review stores, manage plans and billing records, and monitor each store's service status. Store customers browse and order through the store's own public page.
 
 The product must remain usable for a shop owner who uses only a phone. Desktop layouts are supported, but no essential workflow may require a desktop, mouse, or keyboard.
 
@@ -24,6 +24,8 @@ General Shop provides one consistent record for products, stock movements, sales
 4. An owner can export their shop's records in documented, portable formats.
 5. A customer can browse the public catalogue and submit an online order on a phone.
 6. A shop can operate during a temporary connectivity interruption for previously loaded POS data, with clear limits and safe synchronization.
+7. An owner can understand onboarding, approval, subscription, and publication status and manage their own store identity.
+8. A platform administrator can approve/suspend stores and reconcile subscriptions without default access to store sales or customer details.
 
 These are launch acceptance targets, measured in usability testing and automated integration tests where applicable.
 
@@ -45,12 +47,20 @@ Receives and counts stock, records transfers and adjustments, and checks batch a
 Browses a shop's public catalogue, places an order, and checks order status. An account is optional for the first order; a verified phone is required to submit it.
 
 ### Platform operator
-Maintains the hosted service and support tooling. Platform operators do not automatically receive access to shop business data.
+Maintains hosted service and support tooling. Super administrators can review store account, approval, subscription, payment, domain, and service-status metadata. They do not automatically receive access to store sales, inventory, or customer data.
+
+### Platform billing administrator
+Creates pricing plans and invoices, records externally received subscription payments, confirms/rejects payment evidence, and monitors due/overdue subscriptions. This role has no default store business-data access.
 
 ## 4. Scope
 
 ### First release (MVP)
-- Shop workspace setup, owner sign-in, phone verification, staff invitations, role-based permissions, and audit history.
+- SaaS account registration/sign-in, Bangladeshi phone verification, password reset/change, TOTP two-factor setup/recovery, session revocation, and audit history.
+- Guided store onboarding, owner self-service store creation, platform review/approval, change requests, rejection, suspension, and status history.
+- Separate platform-admin console with super-admin and billing permissions; store list/filter, approval queue, plan configuration, invoices, manually recorded payment verification, and service status.
+- Per-store BDT subscription plans and invoices. No default trial or free access; a plan's price and interval must be configured by platform administration before it can be sold.
+- Owner-managed public store landing page, platform subdomain, optional DNS-verified custom domain, and TLS-ready activation.
+- Shop workspace setup, staff invitations, role-based permissions, and audit history.
 - Shop profile, business hours, locale, receipt settings, payment methods, and tax configuration.
 - Product and category management, variants, SKU/barcode, cost and selling price, units, product images, and import/export.
 - Stock ledger, opening balances, receiving, adjustments with reason, low-stock thresholds, batch/expiry tracking, and branch/location support in the data model.
@@ -66,7 +76,7 @@ Maintains the hosted service and support tooling. Platform operators do not auto
 - Automatic accounting, tax filing, payroll, lending, or financial advice.
 - Multi-country localization, multi-currency checkout, or franchise-level consolidated reporting.
 - A marketplace that lists unrelated shops together.
-- Automatic payment confirmation by bKash, Nagad, Rocket, or Bangla QR unless a provider integration is separately selected, contracted, configured, and tested.
+- Automatic payment confirmation by bKash, Nagad, Rocket, or Bangla QR for store sales or SaaS subscriptions unless a provider integration is separately selected, contracted, configured, and tested.
 - Arbitrary custom report builder, AI-generated financial advice, or automatic purchasing.
 - Native iOS/Android apps. The first client is an installable responsive web PWA.
 - Public anonymous stock/price APIs, offline online-order placement, or offline stock receiving.
@@ -86,11 +96,16 @@ Maintains the hosted service and support tooling. Platform operators do not auto
 
 | Topic | Defined baseline |
 |---|---|
-| Product shape | Multi-tenant SaaS; one workspace per shop owner in MVP, multiple branches supported within a workspace |
+| Product shape | Multi-tenant SaaS; each store is a tenant. An owner may manage multiple stores; each store has its own approval and subscription. |
 | Application | Next.js App Router, TypeScript, responsive web and PWA |
 | Server | Next.js server-rendered pages and versioned same-origin API; domain services isolate business rules |
 | Database | PostgreSQL as the authoritative source of business records |
+| Platform authority | Separate platform-admin role/console; no default read access to shop sales, inventory, or customers |
 | Currency / locale | BDT; Bangla and English; `Asia/Dhaka` for display and shop-local reporting |
+| Store lifecycle | Draft → review → approved/changes requested/rejected; public operations require approval and active subscription |
+| Subscription | Platform-configured BDT plan, billed per store; manual payment record/verification in MVP; no default free tier or trial |
+| Storefront | Owner-managed structured landing page on platform subdomain; one optional custom domain per store after DNS ownership and TLS verification |
+| Account security | Password credential, verified-phone recovery, mandatory TOTP for store owners/platform admins, single-use recovery codes |
 | Stock | Append-only stock movements; available stock is derived, with controlled reconciliation |
 | Customer ordering | Public shop-specific catalogue; phone verification before order submission |
 | Payment | Record payment method and verification state; no provider integration is implied |
@@ -102,11 +117,11 @@ See the [decision register](10-decision-register.md) for rationale, constraints,
 
 ## 7. Delivery plan
 
-1. **Foundation:** repository, design tokens, app shell, database, tenancy, auth, audit, CI, environments.
-2. **Shop setup and catalog:** shop settings, categories, products, import, stock ledger, receiving.
-3. **In-store sales:** POS, payments as records, receipt, returns, offline queue and reconciliation.
-4. **Operations and insight:** customers, suppliers, reports, alerts, exports, stock count.
-5. **Online ordering:** public catalogue, verified customer checkout, staff order management.
+1. **Foundation:** repository, design tokens, app shell, database, tenancy, auth/2FA, authorization, audit, CI, environments.
+2. **SaaS platform:** owner onboarding, store lifecycle, platform-admin console, pricing/subscriptions, manual payment reconciliation, owner landing-page editor, domain verification.
+3. **Catalog and inventory:** categories, products, import/export, stock ledger, receiving, counts, expiry.
+4. **In-store sales:** POS, sale payments as records, receipt, returns, offline queue and reconciliation.
+5. **Storefront and insight:** public store pages/orders, customers, suppliers, reports, alerts, exports.
 6. **Hardening and launch:** accessibility, security, restore drill, performance, pilot onboarding, production gates.
 
 Feature ordering and exit criteria are in the [roadmap](09-roadmap.md).
@@ -114,7 +129,12 @@ Feature ordering and exit criteria are in the [roadmap](09-roadmap.md).
 ## 8. Success and release criteria
 
 MVP is ready for a controlled pilot only when:
-- Owner can create a shop, configure settings, and invite scoped staff.
+- Owner can register, verify phone, set a password, enroll mandatory TOTP, complete onboarding, create a store, and invite scoped staff.
+- A platform administrator can approve/reject/suspend stores and see their review, subscription, payment, domain, and service status.
+- A store cannot publish its storefront or use live POS until approved and subscription-active; the owner can still complete onboarding while pending.
+- Store owners can update their structured landing-page profile; custom domains remain inactive until ownership verification and HTTPS provisioning succeed.
+- Password reset/change, TOTP recovery, recovery-code rotation, session revocation, and admin step-up authentication pass security tests.
+- Admin-recorded subscription payments are auditable and never treated as provider-confirmed transfers.
 - A cashier can complete a sale, record one or more tenders, and produce a receipt.
 - A completed sale updates available stock exactly once, including retries.
 - Returns and voids preserve the original sale and produce compensating records.
@@ -133,6 +153,10 @@ MVP is ready for a controlled pilot only when:
 | Poor connectivity | PWA caching and narrowly scoped offline POS queue; explicit pending state and reconciliation |
 | Duplicate or incorrect stock | Ledger, idempotency, transaction boundaries, adjustment reasons, and audit trail |
 | Staff misuse | Granular permissions, owner controls, activity log, re-authentication for sensitive actions |
+| Platform-admin overreach | Separate platform permissions, no default business-data access, time-bound audited support access |
+| Fake/incorrect SaaS payment proof | Payment remains pending until billing staff verify it; external references are not settlement confirmation |
+| Domain takeover or misrouting | DNS ownership challenge, one active binding, TLS readiness gate, safe platform-subdomain fallback |
+| Store activation ambiguity | Distinct approval and subscription states with explicit gates and owner-visible status |
 | Incorrect import | Downloadable templates, preview, row errors, duplicate detection, atomic commit |
 | Unverified payment | Label as pending until evidence is checked; never equate a reference string with settlement |
 | Expiry or batch tracking burdensome | Perishable tracking configurable by product; simple receiving defaults |

@@ -22,6 +22,25 @@
 
 On phones, primary navigation is a bottom bar with Home, Sell, Orders, and More; remaining destinations are reachable within one tap from More. On larger screens, use a persistent side navigation. The current location and active shop are always visible.
 
+### Store-owner SaaS workspace
+- **Onboarding:** account security, create store, profile, review, plan/payment, publish readiness.
+- **My stores:** store switcher with each store's approval, subscription, domain, and service status.
+- **Storefront:** profile editor, preview/publish, platform URL, custom-domain verification.
+- **Billing:** plan comparison, invoice/payment instructions, payment submission, history, cancellation.
+- **Security:** password change/reset, TOTP status/setup, recovery codes, active sessions, phone verification.
+
+The owner can switch only among stores where they have a current membership. Store-specific settings and active-store context remain visible.
+
+### Platform-admin console
+- **Overview:** review queue, active/suspended stores, invoices due, payment-verification queue, domain/TLS exceptions.
+- **Stores:** administrative status and filtered store list; no default sales/customer details.
+- **Review:** submitted owner/store profile, change request, approve/reject/suspend actions with reason.
+- **Plans and billing:** plan configuration, invoice list, payment verification, subscription status and history.
+- **Domains:** ownership-verification and certificate-provisioning status.
+- **Platform staff and audit:** platform roles, access history, and support grants.
+
+The console uses a separate route group and navigation shell. Super-admin and billing actions require step-up authentication. Its desktop layout may prioritize dense operational tables, but approval and status tasks remain usable on phones.
+
 ### Customer storefront
 - Shop header, search/category navigation, product listing/detail, cart, checkout, order confirmation, order lookup.
 - No staff navigation or internal inventory/price data is exposed.
@@ -30,14 +49,31 @@ On phones, primary navigation is a bottom bar with Home, Sell, Orders, and More;
 
 ### First-run setup
 1. Enter phone number and verify code.
-2. Set credential and accept terms/privacy notice.
-3. Create shop identity, language, and timezone.
-4. Choose default payment methods and receipt preferences.
-5. Add/import products or continue to an empty catalog.
-6. Invite staff or skip.
-7. Show a short checklist with progress and a clear route to POS.
+2. Set password, enroll TOTP, save recovery codes, and accept terms/privacy notice.
+3. Create the first store identity, language, timezone, and platform subdomain.
+4. Configure structured public profile and add/import products or continue with an empty catalog.
+5. Select an available plan and review its exact billing terms and invoice instructions.
+6. Submit the store for review and track review/payment status; allow owner to continue safe setup while pending.
+7. After approval and verified payment, preview and publish the storefront, then invite staff.
 
-Users may skip nonessential setup. Required steps are labeled and explain why they are required. No fabricated sample business data is inserted.
+Users may skip nonessential setup. Required steps are labeled and explain why they are required. No fabricated sample business data is inserted. POS and public ordering remain locked until store approval and subscription activation.
+
+### Platform store review and payment verification
+1. Platform staff open a filtered review/payment queue.
+2. Review only the submitted store/onboarding information needed for the decision.
+3. Approve, request changes, or reject with a reason; the owner sees the reason and next action.
+4. Review payment submission and evidence; confirm/reject with an immutable audit record.
+5. Show final store status, subscription dates, domain status, and active/locked capabilities.
+
+No action is inferred from a paid-looking reference, successful file upload, or unverified client status.
+
+### Landing page and custom domain
+1. Owner edits structured profile fields and sees a preview.
+2. Save changes as draft and explicitly publish when the store is eligible.
+3. For custom domain, enter hostname, add server-issued DNS challenge and provider routing record, and wait for server verification plus TLS.
+4. Display active/failure state and keep the platform URL as fallback.
+
+Never accept arbitrary scripts or silently expose draft content.
 
 ### POS
 1. Scan/search and add products.

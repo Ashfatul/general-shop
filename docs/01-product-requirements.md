@@ -2,7 +2,7 @@
 
 ## 1. Product boundary
 
-General Shop is the operational record for a small retailer: catalog, stock, sales, purchases, customers, online orders, payment records, and reports. It is not a bank, accounting ledger, tax authority, marketplace, or payment processor.
+General Shop is a multi-tenant SaaS. Each store is an isolated tenant for catalog, stock, sales, purchasing, customers, public storefront, orders, payment records, and reports. Store owners self-serve their profile and billing. A separate platform-admin console controls review, plans, payment reconciliation, and service status. The product is not a bank, accounting ledger, tax authority, marketplace, or payment processor.
 
 ## 2. User stories and requirements
 
@@ -10,13 +10,43 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 
 ### 2.1 Access and shop setup
 - **P0:** Owner signs up with a Bangladeshi phone number, verifies it, creates a shop, and sets a password.
-- **P0:** A user may belong to more than one shop workspace; each session selects an active workspace.
+- **P0:** A user may own or belong to multiple store tenants; each store has its own membership, approval, subscription, and status.
 - **P0:** Owner configures name, address, phone, logo, language, timezone, currency, business hours, receipt footer, and order policy.
 - **P0:** Owner invites staff by verified phone and assigns a role; invite expiry and revocation are visible.
-- **P0:** Sign-in, sign-out, session revocation, recovery, phone change, and verification have explicit success/error states.
-- **P1:** Shop onboarding includes a guided sample-data-free checklist and import template.
+- **P0:** Store owners and platform administrators must enroll TOTP 2FA; staff 2FA can be required by the owner for sensitive roles.
+- **P0:** One-time recovery codes are shown once, stored hashed, revocable/rotatable, and never emailed or logged.
+- **P0:** Sign-in, sign-out, password reset/change, phone change, TOTP setup/disable/recovery, session revocation, and verification have explicit success/error states.
+- **P0:** Password reset requires a verified phone challenge and single-use expiring reset token; successful reset revokes other sessions.
+- **P0:** Owner can save/resume onboarding; store setup and subscription status are distinct and visible.
+- **P1:** Onboarding includes a guided sample-data-free checklist and import template.
 
-### 2.2 Products and categories
+### 2.2 SaaS store lifecycle and platform administration
+- **P0:** An authenticated owner can create a store tenant and submit it for review without platform staff creating the tenant on their behalf.
+- **P0:** Each store has separate review status (`draft`, `submitted`, `in_review`, `changes_requested`, `approved`, `rejected`), subscription status, and service status.
+- **P0:** Owner can see status, required next action, review reason, current plan, invoice/payment status, public-domain status, and locked/unlocked capabilities.
+- **P0:** Platform administrators use a separate console and separate permission namespace to search/filter stores and inspect administrative metadata.
+- **P0:** Platform admin can approve, request changes, reject, reopen, suspend, or reinstate a store with a required reason and audit record.
+- **P0:** Platform admin can see review, subscription, invoice/payment, domain/TLS, and service status for every store.
+- **P0:** Platform admin cannot read a store's sales, inventory, customer records, or payment evidence by default; exceptional support access is scoped, time-bound, and audited.
+- **P0:** Store is operational only when review is approved, subscription is active, and no suspension is in effect.
+- **P0:** Before activation, owner can complete onboarding, edit a private catalog/profile, and manage billing; public storefront, POS, and online orders remain disabled.
+- **P0:** Expired, unpaid, or cancelled stores become read-only: owner can access billing/status/export, but cannot create sales or public orders.
+- **P0:** No public account signup can grant platform-admin access. Initial super-admin is provisioned through a protected bootstrap procedure.
+
+### 2.3 Pricing, invoices, and SaaS payment administration
+- **P0:** Platform admin configures plans with BDT price, monthly/annual interval, included features, limits, effective date, and availability.
+- **P0:** Each store has its own subscription, invoice, billing history, and paid-through date. Multiple stores owned by one user do not share payment state.
+- **P0:** No trial or free plan is active by default. Owner cannot proceed to payment while no purchasable plan is configured.
+- **P0:** Plan name, exact price, interval, limits, due date, and payment instructions are shown before owner confirmation.
+- **P0:** Store owner may submit a manual SaaS payment record using cash, bank transfer, MFS, or Bangla QR with amount, method, reference, and optional private evidence.
+- **P0:** Payment submission stays pending until an authorized billing administrator verifies or rejects it with a reason. A reference or upload alone is not confirmation.
+- **P0:** Only verified payment activates/renews an invoice and subscription. Price/plan snapshots are immutable per invoice.
+- **P0:** Billing admins can create/disable plans, review invoices, verify/reject payments, cancel at term end, and suspend/reinstate service.
+- **P0:** Plan price changes do not alter an existing subscription term or invoice; upgrades/downgrades take effect at next renewal, with no proration in MVP.
+- **P1:** Store owner can request cancellation and view the effective end date; no automatic deletion follows cancellation.
+- **P1:** Automated payment-gateway collection/confirmation is excluded until a provider is separately approved and integrated.
+
+### 2.4 Products and categories
 - **P0:** Create, edit, archive, search, filter, and export products and categories.
 - **P0:** Product fields: name, optional Bangla/English names, category, SKU, barcode, unit, cost, selling price, optional compare-at price, tax rule, low-stock threshold, image, active status, and tracking mode.
 - **P0:** Product may have variants with their own SKU/barcode, price, and stock identity.
@@ -24,7 +54,7 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P0:** Product changes do not rewrite old sale-line descriptions or prices.
 - **P1:** Bulk import uses a downloadable CSV template, mapping/preview, validation, duplicate handling, and an atomic apply step.
 
-### 2.3 Inventory and purchasing
+### 2.5 Inventory and purchasing
 - **P0:** Stock changes are represented by movements: opening balance, receive, sale, return, transfer, count adjustment, and authorized correction.
 - **P0:** A movement has product/variant, quantity, unit, location, source, actor, timestamp, and reason/reference where applicable.
 - **P0:** Receiving a purchase updates stock only when receiving is confirmed, not when a draft purchase order is created.
@@ -37,7 +67,7 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P1:** Purchase orders track supplier, expected items, costs, partial receipt, and remaining quantity.
 - **P2:** Forecasting uses documented sales history and reorder parameters; it never places a purchase automatically.
 
-### 2.4 POS and receipts
+### 2.6 POS and receipts
 - **P0:** Cashier searches products by name, SKU, or barcode; scanner input behaves as keyboard input, with camera scan as progressive enhancement.
 - **P0:** Cart supports quantity, allowed line-level discount, customer selection, and removal before payment.
 - **P0:** Checkout supports cash, configured manual MFS, Bangla QR, bank transfer, card recorded as an external terminal method, and split tenders.
@@ -50,7 +80,7 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P0:** Void and return require permission and reason; they produce linked compensating entries and never erase the source sale.
 - **P1:** Reprint is allowed and marked as a copy; changing receipt template affects only future receipts.
 
-### 2.5 Customers and suppliers
+### 2.7 Customers and suppliers
 - **P0:** Customer profile has display name, optional phone, optional email/address, notes, consent/source metadata, and activity history.
 - **P0:** Walk-in customer is available without collecting personal information.
 - **P0:** Duplicate phone warning is shown; merging records is restricted to owner/manager and audited.
@@ -58,8 +88,8 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P1:** Supplier profile stores contact and business details, products supplied, and purchase history.
 - **P1:** Customer credit/receivable is disabled by default; enabling it requires owner configuration and explicit credit permissions. The app records operational balances but is not a lending or accounting system.
 
-### 2.6 Online catalogue and orders
-- **P0:** Each shop can enable or disable a public, shop-specific catalogue and configure its URL, hours, fulfilment options, and minimum order.
+### 2.8 Online catalogue and orders
+- **P0:** An approved, active store can enable a public, store-specific catalogue and configure its URL, hours, fulfilment options, and minimum order.
 - **P0:** Customers can browse searchable products, current public price, availability state, and images without seeing cost, internal stock count, or private notes.
 - **P0:** Customer submits name, verified phone, fulfilment choice/address where needed, requested quantities, and optional note.
 - **P0:** Order is a request until shop staff accepts it; checkout cannot imply stock or payment is guaranteed until confirmed.
@@ -69,7 +99,7 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P1:** Customer can retrieve their order using a private, unguessable link and verified phone challenge.
 - **P1:** Notifications are sent only through configured providers; the UI still works if notification delivery fails.
 
-### 2.7 Reports and exports
+### 2.9 Reports and exports
 - **P0:** Dashboard shows today's sales, payment totals by method/status, order counts, low stock, expiring stock, and unresolved tasks.
 - **P0:** Reports support date range, local shop timezone, location, product/category, cashier, and payment method filters where relevant.
 - **P0:** Sales report distinguishes gross sales, discounts, refunds, net sales, tax, and amounts collected/outstanding.
@@ -79,7 +109,7 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P1:** CSV is required; XLSX and PDF are optional only if they preserve values and localization correctly.
 - **P1:** Report definitions and formulas are documented and test-covered.
 
-### 2.8 PWA, connectivity, and usability
+### 2.10 PWA, connectivity, and usability
 - **P0:** Installable web app with app shell, explicit update prompt, offline indicator, and accessible loading/error/empty states.
 - **P0:** Cached catalog and permitted stock snapshot support product lookup while offline; stale data is labeled with last-sync time.
 - **P0:** Offline POS sale is queued locally only after cashier confirmation and marked pending; the user sees pending count and retry state.
@@ -87,6 +117,16 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P0:** A stock conflict never silently changes the sale. The cashier/manager receives a resolution choice and audit record.
 - **P0:** Sensitive actions, staff management, exports, order acceptance, and stock receiving require connectivity.
 - **P1:** Provide printer-friendly receipt layout and common Bluetooth/network printer compatibility through browser print; no specific printer protocol is promised in MVP.
+
+### 2.11 Owner-managed landing page and custom domain
+- **P0:** Every approved, active store has a structured public landing page on a unique platform subdomain.
+- **P0:** Owner can edit store name/story, logo/banner, contact/address, hours, approved social links, catalog visibility/order, policies, and basic share metadata.
+- **P0:** Owner can preview draft changes and publish/unpublish; publication state and last-published time are visible.
+- **P0:** MVP does not allow arbitrary JavaScript, CSS, executable embeds, or unsanitized HTML.
+- **P0:** One optional custom domain per store can be added; it remains pending until server-side DNS ownership verification and TLS readiness both pass.
+- **P0:** Store remains reachable on platform subdomain while the custom domain is being verified or has a recoverable configuration error.
+- **P0:** Platform route resolution never serves one tenant's store content on another tenant's domain.
+- **P1:** Owner can change the platform subdomain slug using uniqueness checks and a documented old-link redirect/alias policy.
 
 ## 3. Business rules
 
@@ -102,6 +142,12 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 10. Returns do not automatically return goods to sellable stock. Staff selects restock, damaged, or quarantine disposition.
 11. Archived products remain in historical records and cannot be newly sold.
 12. Customer account creation is optional for first online order, but phone verification is mandatory before order submission.
+13. A public store page, POS, and online ordering are enabled only when review is `approved`, subscription is `active`, and service is not suspended.
+14. A store owner can configure content during review, but draft content is private until the owner publishes after activation.
+15. Platform-admin authority is never inferred from store membership or client-side route visibility.
+16. SaaS invoice/payment status is distinct from store-sale tender status. Manual evidence does not equal verified payment.
+17. A custom domain is active only after server-observed ownership verification and TLS readiness; user input alone never establishes ownership.
+18. On subscription expiry/cancellation, preserve data and owner billing/export access; block new operations without silently deleting the tenant.
 
 ## 4. Non-functional requirements
 
@@ -112,6 +158,8 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **Accessibility:** WCAG 2.2 AA target for core flows, keyboard support, visible focus, screen-reader labels, and 44px minimum touch targets.
 - **Compatibility:** current and previous major versions of Chrome Android, Safari iOS, Chrome desktop, and Edge desktop.
 - **Privacy:** collect only data needed for operations; expose data export and account closure workflow.
+- **Tenant isolation:** all store data, public domains, APIs, exports, and staff memberships are isolated; platform admin metadata access is separately permissioned.
+- **Authentication assurance:** TOTP required for store owners and platform administrators; password reset/recovery is rate-limited, auditable, and session-revoking.
 - **Maintainability:** strict TypeScript, schema validation at boundaries, domain-focused tests, documented migrations, no business logic in UI components.
 - **Localization:** no hardcoded user-facing strings in feature code; Bangla and English translations required for shipped workflows.
 

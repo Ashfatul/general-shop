@@ -14,7 +14,22 @@ const sectionTitles: Record<SectionId, MessageKey> = {
   customers: "customers",
   purchases: "purchases",
   reports: "reports",
+  storefront: "storefront",
+  billing: "billing",
   settings: "settings",
+};
+
+const sectionDescriptions: Record<SectionId, MessageKey> = {
+  sell: "moduleDescription",
+  orders: "moduleDescription",
+  products: "moduleDescription",
+  inventory: "moduleDescription",
+  customers: "moduleDescription",
+  purchases: "moduleDescription",
+  reports: "moduleDescription",
+  storefront: "storefrontDescription",
+  billing: "billingDescription",
+  settings: "settingsDescription",
 };
 
 export function ModulePlaceholder({ section }: { section: SectionId }) {
@@ -30,7 +45,7 @@ export function ModulePlaceholder({ section }: { section: SectionId }) {
         </span>
         <h2>{t("sectionPlaceholderTitle")}</h2>
         <p>{t("sectionPlaceholderText")}</p>
-        <p className="module-note">{t("moduleDescription")}</p>
+        <p className="module-note">{t(sectionDescriptions[section])}</p>
         <Link className="primary-link" href="/">
           {t("backHome")}
           <Icon name="arrow" />

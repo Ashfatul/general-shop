@@ -49,15 +49,39 @@ Messages are localized where supported; clients branch on code, not message. Nev
 ### Session and membership
 - `POST /auth/signup` — create account and initiate phone verification.
 - `POST /auth/verify-phone` — validate one-time code.
-- `POST /auth/login`, `POST /auth/logout`, `POST /auth/recovery`, `POST /auth/phone/change`.
-- `GET /me`, `GET /me/shops`, `POST /me/active-shop`.
-- `GET /shops/{shopId}/members`, `POST /shops/{shopId}/invites`, `PATCH /shops/{shopId}/members/{memberId}`.
+- `POST /auth/login`, `POST /auth/logout`, `POST /auth/password/forgot`, `POST /auth/password/reset`, `POST /auth/password/change`, `POST /auth/phone/change`.
+- `POST /auth/2fa/totp/setup`, `POST /auth/2fa/totp/confirm`, `POST /auth/2fa/totp/disable`, `POST /auth/2fa/recovery-codes/rotate`, `POST /auth/2fa/recovery`.
+- `GET /me`, `GET /me/stores`, `GET /me/sessions`, `DELETE /me/sessions/{sessionId}`.
+- `POST /stores` — create a new store tenant for the authenticated owner.
+- `GET /stores/{storeId}/onboarding`, `PATCH /stores/{storeId}/onboarding`, `POST /stores/{storeId}/submit-for-review`.
+- `GET /me/stores/{storeId}/billing`, `GET /me/stores/{storeId}/invoices`, `POST /me/stores/{storeId}/payment-submissions`.
+- `GET/PATCH /shops/{shopId}/members`, `POST /shops/{shopId}/invites`, `PATCH /shops/{shopId}/members/{memberId}`.
 
 ### Shop, settings, and roles
 - `GET/PATCH /shops/{shopId}`.
 - `GET/POST/PATCH /shops/{shopId}/locations`.
 - `GET/POST/PATCH /shops/{shopId}/roles`; owner-only role grants.
 - `GET/PATCH /shops/{shopId}/settings/{section}` for receipt, payment, tax, locale, and storefront settings.
+- `GET/PATCH /shops/{shopId}/storefront-profile`, `POST /shops/{shopId}/storefront-profile/publish`, `POST .../unpublish`.
+- `GET/POST /shops/{shopId}/domains`, `POST /shops/{shopId}/domains/{domainId}/verify`, `DELETE /shops/{shopId}/domains/{domainId}`.
+
+### Storefront public routes
+- `GET /public/storefront` — resolve active store from the validated request hostname and return published public fields only.
+- `GET /public/storefront/catalog`, `GET /public/storefront/products/{productKey}`.
+- Existing `/store/{storeKey}` forms may be retained as platform-subdomain compatibility routes; hostname resolution is authoritative for custom domains.
+
+### Platform administration
+All routes below require a platform session, TOTP, and the named platform permission; store membership is not sufficient.
+- `GET /platform/stores` — filter by review, subscription, invoice/payment, service, and domain status; administrative fields only.
+- `GET /platform/stores/{storeId}` — administrative status view, not business transaction data.
+- `POST /platform/stores/{storeId}/review/{approve|request-changes|reject|reopen}`.
+- `POST /platform/stores/{storeId}/service/{suspend|reinstate}`.
+- `GET/POST/PATCH /platform/plans`, `POST /platform/plans/{planId}/versions`, `POST /platform/plans/{planId}/publish`.
+- `GET /platform/invoices`, `GET /platform/payment-submissions`.
+- `POST /platform/payment-submissions/{paymentId}/verify`, `POST .../reject`.
+- `POST /platform/stores/{storeId}/subscriptions/{subscriptionId}/cancel-at-period-end`.
+- `POST /platform/support-grants` — create a scoped/time-limited support access grant with reason and approval.
+- `GET /platform/audit-events` — platform-admin audit, separately scoped from shop audit.
 
 ### Catalog and inventory
 - `GET/POST /shops/{shopId}/products`, `GET/PATCH /shops/{shopId}/products/{productId}`, `POST .../archive`.
@@ -92,6 +116,11 @@ Messages are localized where supported; clients branch on code, not message. Nev
 - Reports: `GET /shops/{shopId}/reports/{sales|payments|inventory|products|customers}` with bounded filters.
 - Audit: `GET /shops/{shopId}/audit-events` for authorized roles.
 
+### Public domain routing
+- Storefront APIs resolve the host against one active `StoreDomain` mapping on the server. They do not accept a client-selected `shopId`.
+- DNS challenge issuance is owner-authenticated; verification is server-to-DNS and is rate-limited.
+- TLS provisioning callbacks must be authenticated and idempotent. Unknown/unverified hostnames return a generic not-found response.
+
 This inventory defines resource boundaries, not a requirement to create every endpoint in one release. Each endpoint must document schema, permission, side effects, errors, and rate limit before implementation.
 
 ## 5. Permission mapping
@@ -107,8 +136,16 @@ This inventory defines resource boundaries, not a requirement to create every en
 | View/edit customer personal data | `customers.read`, `customers.write` |
 | Accept/reject online order | `orders.manage` |
 | Manage members/roles/settings | owner or explicit `staff.manage` / `settings.manage` |
+| Create/edit own store and onboarding | active `store.owner` membership |
+| View own billing, submit payment | store owner; billing details scoped to own store |
+| Verify SaaS payment, edit plan, suspend store | platform `billing.manage` or `stores.manage`, with TOTP step-up |
+| Review and approve store | platform `stores.review` |
+| Access platform console | explicit platform role and platform permission; never inferred from shop role |
+| Temporary support access to store data | scoped support grant with reason, approver, expiry, and audit |
 
 Role definitions are configurable but cannot grant permissions beyond the shop owner's authority. Sensitive permission grants require audit logging and owner authorization.
+
+Platform roles are granted only by platform bootstrap/super-admin workflow. They are never represented as a store `roleId`.
 
 ## 6. Public endpoint protections
 

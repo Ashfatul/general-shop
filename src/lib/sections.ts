@@ -6,6 +6,8 @@ export const sectionIds = [
   "customers",
   "purchases",
   "reports",
+  "storefront",
+  "billing",
   "settings",
 ] as const;
 

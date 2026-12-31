@@ -9,11 +9,15 @@
 - Quantities: fixed-precision decimal with a defined unit and scale; reject unsupported precision.
 - Soft archive with `archived_at` for mutable master data. Posted financial/stock records are immutable.
 - Use foreign keys, unique constraints, check constraints, and indexes for invariants, not application checks alone.
+- A **shop** is one customer-visible **store tenant**. One user may own or join several shops; billing, approval, storefront, domains, and business data remain per shop.
 
 ## 2. Entity map
 
 ```text
 User --< Membership >-- Shop --< Location
+PlatformUser --< PlatformRoleGrant
+Shop --1 StorefrontProfile --< StoreDomain
+Shop --< Subscription >-- PlanVersion --< Invoice --< SubscriptionPayment
 Shop --< Category --< Product --< Variant
 Product/Variant --< StockMovement >-- Location
 Product/Variant --< Lot/Batch
@@ -30,11 +34,28 @@ User/Shop/Record --< AuditEvent
 ## 3. Core entities and required fields
 
 ### Identity and tenancy
-- **User:** `id`, normalized phone, optional email, credential hash/provider identity, phone verification timestamp, status, locale, timestamps.
-- **Shop:** `id`, owner/user reference, name, slug/public storefront key, currency, timezone, default locale, settings JSON restricted to validated configuration, status.
+- **User:** `id`, normalized unique phone, optional email, status, locale, timestamps. Credentials and authenticators are separate security records.
+- **Credential:** `user_id`, adaptive password hash, password-updated time, and credential status. Never store plaintext/reversible password.
+- **Session:** user, hashed opaque token, created/last-used/expiry/revocation times, safe device metadata.
+- **TotpFactor:** user, encrypted secret, confirmed/disabled timestamps, key version. Never expose the secret after enrollment.
+- **RecoveryCode:** user, one-way hash, consumed timestamp; issue once, display once, rotate by invalidating prior set.
+- **PasswordResetChallenge:** user, hashed single-use token, expiry, attempt/consumed time; delivery challenge is separately rate-limited.
+- **Shop:** `id`, created-by user, name, unique platform slug, currency, timezone, default locale, validated settings, `review_status`, `service_status`, and timestamps.
 - **Membership:** `shop_id`, `user_id`, role reference, status, invited/accepted timestamps; unique active membership per pair.
 - **Role / Permission:** system role templates plus shop-specific role grants. Permission keys are stable strings, not labels.
 - **Location:** `shop_id`, name, address, type, status. MVP may expose one default location but must not assume a location-less inventory model.
+- **PlatformRoleGrant:** user, platform role (`super_admin`, `billing_admin`, `support_operator`), granted/revoked by, reason, timestamps. This is separate from shop membership.
+
+### SaaS commerce and public store
+- **PlanVersion:** platform-managed plan name, BDT price in minor units, billing interval, feature/limit snapshot, effective period, published/retired state, creator. An edit creates a new version.
+- **Subscription:** `shop_id`, selected plan version, status, start/paid-through/end dates, cancellation state, created/updated by. One current subscription per store.
+- **Invoice:** subscription, unique invoice number, immutable plan/price/currency/interval snapshot, period, issue/due/paid timestamps, status, totals.
+- **SubscriptionPayment:** invoice, submitted method, amount/currency, reference and private evidence reference, submitted actor/time, verification status, verified/rejected actor/time/reason. External payment evidence never implies settlement.
+- **StorefrontProfile:** unique `shop_id`, structured owner-editable name/story/contact/hours/policies/social links/theme token/catalog visibility, draft/published version, publish actor/time. No executable content.
+- **StoreDomain:** `shop_id`, normalized unique hostname, platform/custom type, primary flag, state, hashed DNS challenge, verified/provisioning/active timestamps, TLS provider reference/state, disabled reason. Provider secrets are not stored in the row.
+- **StoreStatusHistory:** shop, state machine (`review`, `subscription`, `service`), prior/next state, actor, reason, timestamp, request ID.
+- **PlatformAuditEvent:** platform actor, action, resource type/id, timestamp, reason, request ID, redacted metadata. Store actions are not conflated with business audit events.
+- **SupportAccessGrant:** platform user, shop, allowed scopes, reason/ticket, start/expiry/revocation, approver, access log reference.
 
 ### Catalog
 - **Category:** shop, name(s), parent, sort order, archive state.
@@ -65,7 +86,7 @@ User/Shop/Record --< AuditEvent
 - **PurchaseLine:** product/variant, ordered/received quantities, unit cost, lot/expiry details.
 
 ### Support and traceability
-- **AuditEvent:** shop, actor, action, resource type/id, timestamp, request/correlation ID, reason, redacted before/after summary. No password, OTP, session token, or full payment credential.
+- **AuditEvent:** shop, actor, action, resource type/id, timestamp, request/correlation ID, reason, redacted before/after summary. No password, OTP, session token, recovery code, TOTP secret, or full payment credential.
 - **IdempotencyRecord:** tenant, actor, operation, key, request hash, status, result reference, expiry.
 - **ImportBatch / ImportRow:** creator, type, file reference, state, row numbers, validation issues, applied results.
 - **OutboxEvent / Job:** event type, payload with minimum data, attempt count, scheduled/processed timestamps, terminal error category.
@@ -84,6 +105,14 @@ User/Shop/Record --< AuditEvent
 10. A payment marked confirmed records who/what confirmed it and when.
 11. Lot expiry allocation follows FEFO unless a privileged, reasoned override is recorded.
 12. All report queries filter by tenant, date range, and permission.
+13. Shop membership does not grant platform authority; a platform role does not grant access to tenant business data.
+14. A store is operational only when review is `approved`, subscription is `active`, and service is not suspended.
+15. Platform-admin status lists contain administrative metadata only; business-record access needs a separate time-limited support grant.
+16. Each store has independent invoices, payment records, plan/price snapshots, and service status.
+17. A subscription becomes active only after an authorized billing actor verifies payment or a separately approved provider confirms it.
+18. A custom hostname is unique across tenants and active only after server-observed ownership verification plus TLS readiness.
+19. Storefront drafts are not publicly served; public host resolution returns data for exactly one active, eligible store.
+20. TOTP secrets are encrypted, recovery codes are hashed and one-use, and reset/session tokens are hashed and expiring.
 
 ## 5. Lifecycle and retention
 
@@ -92,6 +121,8 @@ User/Shop/Record --< AuditEvent
 - User account closure deactivates access immediately and starts an owner-requested data export/deletion review. Records subject to legal retention are not erased automatically.
 - Online order lookup tokens are stored hashed and expire after the configured retention window.
 - Imports and exports are private, short-lived, and deleted after the configured expiry; successful export metadata remains in audit history.
+- Billing invoices and verified subscription payment history are retained under the approved business retention policy; owner-facing account closure does not erase required billing/audit records.
+- TOTP seeds, password-reset challenges, session tokens, and DNS ownership challenges are removed or invalidated when their lifecycle ends; audit events retain only non-secret outcomes.
 
 ## 6. Reporting definitions
 

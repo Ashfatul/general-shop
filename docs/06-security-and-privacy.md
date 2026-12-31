@@ -9,6 +9,11 @@ Protect shop data from cross-tenant access, credential abuse, unauthorized staff
 - Phone number is the primary account identifier; normalize to E.164 after validating supported Bangladesh numbers.
 - New accounts verify phone ownership before shop creation or order management.
 - Credentials: use a maintained password hashing library with an adaptive hash. Passwordless login is outside the baseline and requires a separately approved decision. Never implement cryptography directly.
+- Store owners and every platform administrator must enroll TOTP before store activation or platform-admin actions. Staff MFA can be required by the owner for sensitive roles.
+- Store TOTP seeds encrypted at rest with managed key material; recovery codes are high-entropy, stored only as hashes, shown once, and invalidated on rotation.
+- Password reset requires verified-phone challenge, short-lived one-use reset token, attempt limits, generic responses, and revocation of all other active sessions.
+- Authenticated password changes require current password or strong recent reauthentication, then revoke other sessions and notify the verified account contact.
+- TOTP loss requires unused recovery code or an audited support recovery procedure; support staff cannot read a factor secret or silently bypass MFA.
 - Production phone verification/recovery requires a selected SMS provider, secret management, rate limits, delivery monitoring, and abuse handling. Local development uses a non-production adapter; no fixed OTP is allowed in production.
 - Use opaque, rotated sessions in Secure, HttpOnly, SameSite cookies; protect state-changing requests against CSRF.
 - Rate limit login, signup, recovery, OTP issue/verification, and public checkout.
@@ -23,6 +28,9 @@ Protect shop data from cross-tenant access, credential abuse, unauthorized staff
 - Never rely on hidden buttons or client roles as access control.
 - Seed owner, manager, cashier, and stock clerk role templates; role assignment is explicit and auditable.
 - A user may not grant permissions they do not hold. Ownership transfer requires re-authentication and explicit confirmation.
+- Platform roles use a separate grant table, session context, routes, and permissions from store memberships. No public registration path can create a platform user.
+- Super administrators see review, billing, domain, and service metadata only by default. Business-data access requires a separate scoped, expiring, reasoned support grant with an audit trail.
+- Billing administrators can verify SaaS payments and change plans only with explicit platform permission and fresh TOTP confirmation.
 - Automated tests must attempt cross-shop reads and writes for each resource family.
 
 ## 4. Data protection
@@ -46,6 +54,9 @@ Protect shop data from cross-tenant access, credential abuse, unauthorized staff
 - Avoid unsafe HTML rendering; sanitize any explicitly supported rich text.
 - Use dependency scanning, lockfiles, secret scanning, and a supported patch cadence.
 - Public lookup tokens are cryptographically random, stored hashed, scoped, rate limited, and revocable/expiring.
+- Storefront profile fields are structured and output-encoded. Do not allow arbitrary JavaScript, CSS, executable embeds, or unsanitized HTML.
+- Subscription evidence is stored in private object storage, short-lived when no longer needed, and accessible only to the submitting store's authorized billing users and platform billing staff.
+- Store approval, plan changes, invoices, payment verification/rejection, subscription suspension, support grants, and domain changes are immutable audited events.
 
 ## 6. Audit trail
 
@@ -67,6 +78,8 @@ Events capture actor, shop, action, resource, timestamp, request ID, reason when
 | Threat | Required control |
 |---|---|
 | Guess shop/resource IDs to read another shop | Server-side membership check, tenant-scoped repository, cross-tenant tests |
+| Store user reaches platform-admin API | Separate role namespace/session check, deny by default, authorization test on every platform endpoint |
+| Platform staff reads tenant sales/customer data casually | Metadata-only admin views; time-bound, reasoned, scoped support grants; audit and owner disclosure policy |
 | Re-submit checkout to create duplicate sale | Required idempotency key and transactional uniqueness |
 | Cashier confirms own fraudulent digital payment | Separate `payments.verify` permission; audit verifier |
 | Manipulate browser price/total | Server recalculates from trusted product/pricing snapshots |
@@ -75,6 +88,9 @@ Events capture actor, shop, action, resource, timestamp, request ID, reason when
 | Stolen shared phone | Session revocation, short session policy, per-user staff accounts, no shared owner login |
 | Poison offline queue | Schema validation, server reauthorization, idempotency, conflict workflow |
 | Malicious upload | Type/size validation, safe object storage, parser sandbox/resource limits |
+| Steal a custom domain or route it to another store | DNS ownership challenge, unique normalized hostname constraint, TLS readiness gate, safe host resolver |
+| Forge subscription payment proof | Pending until authorized billing verification; never equate reference/upload with settlement |
+| Bypass MFA after password reset | Reset token is one-use and session-revoking; owner/admin must re-enroll or verify TOTP before protected actions |
 
 ## 9. Incident response
 
@@ -82,9 +98,13 @@ Maintain a documented process to detect, triage, contain, investigate, recover, 
 
 ## 10. Launch security gates
 
-- Threat review for auth, tenancy, POS, payment verification, public ordering, imports, and offline sync.
+- Threat review for auth/2FA, password recovery, tenancy, platform-admin access, SaaS billing, custom domains, POS, payment verification, public ordering, imports, and offline sync.
 - No critical/high open vulnerability findings; exceptions require written owner, mitigation, and expiry.
 - Cross-tenant authorization tests pass.
 - Secrets and production OTP/provider configuration verified outside source control.
+- Platform super-admin bootstrap is protected; super-admins and owners have confirmed TOTP enrollment and recovery procedure.
+- Platform/store authorization separation, support-grant expiry, and store activation gates pass adversarial tests.
+- Domain ownership/TLS lifecycle is verified in staging; disable custom-domain setup if the chosen provider cannot safely automate it.
+- Billing plan/payment flow cannot activate a store from client-supplied payment status or unverified evidence.
 - Backup restore and session revocation verified.
 - Privacy notice, terms, support escalation, retention policy, and data export/closure process are reviewed before public launch.

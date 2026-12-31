@@ -9,12 +9,19 @@ Test business invariants at their authoritative boundary. Use deterministic data
 ### Unit tests
 - Money calculations, tax configuration, discounts, rounding, and split tenders.
 - Permission policies and role-grant limits.
+- Review/subscription/service state machines, invoice calculation snapshots, payment verification rules, and plan limit enforcement.
+- TOTP verification windows, recovery-code one-time use, password-reset expiry/replay prevention, and session revocation.
+- DNS hostname normalization, domain uniqueness, and custom-domain activation preconditions.
 - Stock available/reserved calculations, FEFO/FIFO allocation, and return disposition.
 - Order/sale state transitions and report formula definitions.
 - Localization formatting boundaries.
 
 ### Integration tests
 - PostgreSQL constraints, transactions, migrations, tenant-scoped repositories.
+- Multiple stores per owner with independent memberships, subscriptions, invoices, and status.
+- Platform/store role isolation and metadata-only platform store queries.
+- Store approval, invoice/payment verification, activation gate, expiry-to-read-only, and suspension/reinstatement.
+- Storefront draft/publish and tenant resolution for platform subdomain and verified custom domain.
 - Sale completion with stock movement and idempotent retry.
 - Online order acceptance/release reservation and concurrency conflict.
 - Return and void compensating records.
@@ -25,10 +32,18 @@ Test business invariants at their authoritative boundary. Use deterministic data
 ### API tests
 - Authentication, authorization, schema errors, rate limits, pagination, idempotency, concurrency conflicts, stable error codes.
 - Cross-shop access attempts for every tenant-owned resource family.
+- Platform endpoints reject store roles; platform users cannot access store business records without an active scoped support grant.
+- Password reset and 2FA enrollment/recovery enforce rate limits, one-time tokens/codes, and step-up requirements.
+- Payment verification, plan updates, review actions, domain status changes, and store suspension require platform permissions and audit events.
+- Unverified/duplicate/disabled custom hostnames return no tenant data; public storefront exposes only published public fields.
 - Public catalogue does not expose private fields.
 
 ### End-to-end tests
 - Owner setup and staff invite.
+- Owner registration, phone verification, password reset/change, TOTP enrollment, recovery-code use/rotation, and session revocation.
+- Owner onboarding, store submission, admin review/change request/approval, plan selection, payment submission, billing verification, and activation.
+- Admin review/billing console status filtering and denial of store users from platform routes.
+- Owner landing-page edit/preview/publish and custom-domain DNS/TLS success/failure/fallback.
 - Cash sale, split payment, receipt print preview.
 - Stock receive, count adjustment, expiry list.
 - Customer online order, staff acceptance, fulfilment.
@@ -53,6 +68,9 @@ Test business invariants at their authoritative boundary. Use deterministic data
 8. Reports reconcile to posted ledger records and use shop-local date boundaries.
 9. Expiry and low-stock lists use current location and reservation rules.
 10. Unsynced offline sales remain visible, recoverable, and non-final until acknowledged by server.
+11. A store cannot access POS/public ordering until approved and subscription-active; read-only stores retain billing/export access only.
+12. Admin/payment status, DNS verification claims, and client-provided role fields cannot bypass server-side state gates.
+13. A reset/recovery flow cannot silently remove owner/platform-admin TOTP requirements.
 
 ## 4. Test data
 
@@ -62,6 +80,8 @@ Maintain synthetic fixtures for:
 - Sale, split tender, pending/rejected/confirmed MFS, return, and refund.
 - Orders across all states and reservation expiry.
 - Multiple shops and roles for isolation tests.
+- Platform super-admin, billing-admin, support-operator, store-owner, and unprivileged user sessions.
+- Stores in each review/subscription/service status, plan versions, invoices, pending/verified/rejected payment submissions, and domain verification/TLS states.
 - Date boundaries around local midnight, month end, and daylight/timezone conversion.
 - Unicode CSV import with malformed rows and duplicates.
 
@@ -84,7 +104,7 @@ Before pilot:
 Before general availability:
 - Performance results meet documented targets or revised targets are approved.
 - No critical/high unresolved security defects.
-- Payment/OTP integrations, privacy terms, retention, support, and incident response gates complete.
+- Payment/OTP integrations, DNS/TLS custom-domain support, priced plans, privacy terms, retention, support, and incident response gates complete.
 
 ## 6. Defect severity
 

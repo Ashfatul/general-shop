@@ -48,6 +48,19 @@ const paths = {
       <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
     </>
   ),
+  storefront: (
+    <>
+      <path d="M3 9h18l-2-5H5L3 9Z" />
+      <path d="M5 9v11h14V9M9 20v-6h6v6" />
+      <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+    </>
+  ),
+  billing: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 10h18M7 15h4" />
+    </>
+  ),
   settings: (
     <>
       <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />

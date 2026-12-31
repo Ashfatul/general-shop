@@ -37,11 +37,11 @@ export function Dashboard() {
             <h2 id="setup-progress">{t("setupProgress")}</h2>
             <p>{t("setupProgressText")}</p>
           </div>
-          <span className="phase-badge phase-badge-muted">{t("inProgress")}</span>
+          <span className="phase-badge phase-badge-muted">{t("previewOnly")}</span>
         </div>
 
         <div className="journey-list">
-          <article className="journey-item journey-item-active">
+          <article className="journey-item">
             <span className="journey-number">01</span>
             <div className="journey-copy">
               <h3>{t("accountSetup")}</h3>
@@ -49,7 +49,7 @@ export function Dashboard() {
             </div>
             <span className="journey-state">
               <Icon name="clock" />
-              {t("inProgress")}
+              {t("planned")}
             </span>
           </article>
           <article className="journey-item">
@@ -65,6 +65,17 @@ export function Dashboard() {
           </article>
           <article className="journey-item">
             <span className="journey-number">03</span>
+            <div className="journey-copy">
+              <h3>{t("reviewAndBilling")}</h3>
+              <p>{t("reviewAndBillingText")}</p>
+            </div>
+            <span className="journey-state">
+              <Icon name="clock" />
+              {t("planned")}
+            </span>
+          </article>
+          <article className="journey-item">
+            <span className="journey-number">04</span>
             <div className="journey-copy">
               <h3>{t("pointOfSale")}</h3>
               <p>{t("pointOfSaleText")}</p>

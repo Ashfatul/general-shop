@@ -1,0 +1,476 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  PENDING_PHONE_VERIFICATION
+  ACTIVE
+  DISABLED
+}
+
+enum ShopReviewStatus {
+  DRAFT
+  PENDING
+  CHANGES_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum ShopServiceStatus {
+  SETUP_ONLY
+  ACTIVE
+  READ_ONLY
+  SUSPENDED
+  CLOSED
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+  BILLING_ADMIN
+  SUPPORT_OPERATOR
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+enum BillingInterval {
+  MONTHLY
+  ANNUAL
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+  OVERDUE
+}
+
+enum SubscriptionPaymentStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+}
+
+enum StoreDomainType {
+  PLATFORM
+  CUSTOM
+}
+
+enum StoreDomainState {
+  PENDING_VERIFICATION
+  VERIFIED
+  PROVISIONING_TLS
+  ACTIVE
+  DISABLED
+  FAILED
+}
+
+enum StoreStatusMachine {
+  REVIEW
+  SUBSCRIPTION
+  SERVICE
+  DOMAIN
+}
+
+model User {
+  id                      String                   @id @default(uuid()) @db.Uuid
+  phone                   String                   @unique
+  email                   String?                  @unique
+  status                  UserStatus               @default(PENDING_PHONE_VERIFICATION)
+  locale                  String                   @default("en")
+  phoneVerifiedAt         DateTime?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  credential              Credential?
+  sessions                Session[]
+  totpFactors             TotpFactor[]
+  recoveryCodes           RecoveryCode[]
+  passwordResetChallenges PasswordResetChallenge[]
+  createdShops            Shop[]                   @relation("ShopCreator")
+  memberships             Membership[]
+  platformRoleGrants      PlatformRoleGrant[]      @relation("PlatformRoleSubject")
+  platformRoleChanges     PlatformRoleGrant[]      @relation("PlatformRoleActor")
+  platformRoleRevocations PlatformRoleGrant[]      @relation("PlatformRoleRevoker")
+  submittedPayments       SubscriptionPayment[]    @relation("PaymentSubmitter")
+  verifiedPayments        SubscriptionPayment[]    @relation("PaymentVerifier")
+  statusChanges           StoreStatusHistory[]
+  auditEvents             AuditEvent[]
+  platformAuditEvents     PlatformAuditEvent[]
+  supportGrants           SupportAccessGrant[]     @relation("SupportGrantSubject")
+  approvedSupportGrants   SupportAccessGrant[]     @relation("SupportGrantApprover")
+}
+
+model Credential {
+  userId            String    @id @db.Uuid
+  passwordHash      String
+  passwordUpdatedAt DateTime  @default(now())
+  disabledAt        DateTime?
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @db.Uuid
+  tokenHash     String    @unique
+  createdAt     DateTime  @default(now())
+  lastUsedAt    DateTime?
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  mfaVerifiedAt DateTime?
+  deviceLabel   String?
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+}
+
+model TotpFactor {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @db.Uuid
+  encryptedSecret String
+  keyVersion      String
+  createdAt       DateTime  @default(now())
+  confirmedAt     DateTime?
+  disabledAt      DateTime?
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, confirmedAt, disabledAt])
+}
+
+model RecoveryCode {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  codeHash   String    @unique
+  createdAt  DateTime  @default(now())
+  consumedAt DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt])
+}
+
+model PasswordResetChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt, consumedAt])
+}
+
+model Shop {
+  id            String               @id @default(uuid()) @db.Uuid
+  createdById   String               @db.Uuid
+  name          String
+  slug          String               @unique
+  currency      String               @default("BDT")
+  timezone      String               @default("Asia/Dhaka")
+  defaultLocale String               @default("bn")
+  reviewStatus  ShopReviewStatus     @default(DRAFT)
+  serviceStatus ShopServiceStatus    @default(SETUP_ONLY)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  createdBy     User                 @relation("ShopCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  memberships   Membership[]
+  roles         Role[]
+  locations     Location[]
+  subscriptions Subscription[]
+  invoices      Invoice[]
+  storefront    StorefrontProfile?
+  domains       StoreDomain[]
+  statusHistory StoreStatusHistory[]
+  auditEvents   AuditEvent[]
+  supportGrants SupportAccessGrant[]
+
+  @@index([reviewStatus, serviceStatus])
+}
+
+model Membership {
+  id         String           @id @default(uuid()) @db.Uuid
+  shopId     String           @db.Uuid
+  userId     String           @db.Uuid
+  roleId     String           @db.Uuid
+  status     MembershipStatus @default(INVITED)
+  invitedAt  DateTime         @default(now())
+  acceptedAt DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  shop       Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role       Role             @relation(fields: [roleId, shopId], references: [id, shopId], onDelete: Restrict)
+
+  @@unique([shopId, userId])
+  @@index([userId, status])
+  @@index([shopId, status])
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  shopId      String           @db.Uuid
+  name        String
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  shop        Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  memberships Membership[]
+  permissions RolePermission[]
+
+  @@unique([shopId, name])
+  @@unique([id, shopId])
+}
+
+model Permission {
+  key         String           @id
+  description String
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId        String     @db.Uuid
+  permissionKey String
+  role          Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Restrict)
+
+  @@id([roleId, permissionKey])
+  @@index([permissionKey])
+}
+
+model Location {
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @db.Uuid
+  name      String
+  address   String?
+  isDefault Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, name])
+  @@index([shopId, isActive])
+}
+
+model PlatformRoleGrant {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @db.Uuid
+  role        PlatformRole
+  grantedById String       @db.Uuid
+  reason      String
+  grantedAt   DateTime     @default(now())
+  revokedAt   DateTime?
+  revokedById String?      @db.Uuid
+  user        User         @relation("PlatformRoleSubject", fields: [userId], references: [id], onDelete: Restrict)
+  grantedBy   User         @relation("PlatformRoleActor", fields: [grantedById], references: [id], onDelete: Restrict)
+  revokedBy   User?        @relation("PlatformRoleRevoker", fields: [revokedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, role, revokedAt])
+}
+
+model PlanVersion {
+  id              String          @id @default(uuid()) @db.Uuid
+  name            String
+  priceMinor      BigInt
+  currency        String          @default("BDT")
+  interval        BillingInterval
+  featureSnapshot Json
+  effectiveAt     DateTime
+  retiredAt       DateTime?
+  publishedAt     DateTime?
+  createdById     String          @db.Uuid
+  createdAt       DateTime        @default(now())
+  subscriptions   Subscription[]
+  invoices        Invoice[]
+
+  @@index([publishedAt, effectiveAt, retiredAt])
+}
+
+model Subscription {
+  id            String             @id @default(uuid()) @db.Uuid
+  shopId        String             @db.Uuid
+  planVersionId String             @db.Uuid
+  status        SubscriptionStatus @default(PENDING)
+  isCurrent     Boolean            @default(true)
+  startsAt      DateTime?
+  paidThrough   DateTime?
+  endedAt       DateTime?
+  canceledAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  shop          Shop               @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  planVersion   PlanVersion        @relation(fields: [planVersionId], references: [id], onDelete: Restrict)
+  invoices      Invoice[]
+
+  @@unique([id, shopId])
+  @@index([shopId, status, isCurrent])
+}
+
+model Invoice {
+  id                 String                @id @default(uuid()) @db.Uuid
+  shopId             String                @db.Uuid
+  subscriptionId     String                @db.Uuid
+  planVersionId      String                @db.Uuid
+  invoiceNumber      String                @unique
+  planNameSnapshot   String
+  priceMinorSnapshot BigInt
+  currency           String
+  intervalSnapshot   BillingInterval
+  totalMinor         BigInt
+  status             InvoiceStatus         @default(ISSUED)
+  periodStart        DateTime
+  periodEnd          DateTime
+  issuedAt           DateTime              @default(now())
+  dueAt              DateTime
+  paidAt             DateTime?
+  shop               Shop                  @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  subscription       Subscription          @relation(fields: [subscriptionId, shopId], references: [id, shopId], onDelete: Restrict)
+  planVersion        PlanVersion           @relation(fields: [planVersionId], references: [id], onDelete: Restrict)
+  payments           SubscriptionPayment[]
+
+  @@index([shopId, status, dueAt])
+  @@index([subscriptionId, periodStart])
+}
+
+model SubscriptionPayment {
+  id                 String                    @id @default(uuid()) @db.Uuid
+  invoiceId          String                    @db.Uuid
+  submittedById      String                    @db.Uuid
+  verifiedById       String?                   @db.Uuid
+  submittedMethod    String
+  amountMinor        BigInt
+  currency           String
+  reference          String?
+  privateEvidenceRef String?
+  status             SubscriptionPaymentStatus @default(PENDING_VERIFICATION)
+  submittedAt        DateTime                  @default(now())
+  verifiedAt         DateTime?
+  verificationReason String?
+  invoice            Invoice                   @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  submittedBy        User                      @relation("PaymentSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  verifiedBy         User?                     @relation("PaymentVerifier", fields: [verifiedById], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId, status])
+  @@index([status, submittedAt])
+}
+
+model StorefrontProfile {
+  id             String    @id @default(uuid()) @db.Uuid
+  shopId         String    @unique @db.Uuid
+  displayName    String
+  story          String?
+  contact        Json
+  hours          Json
+  policies       Json
+  socialLinks    Json
+  themeToken     String    @default("default")
+  catalogVisible Boolean   @default(false)
+  draftVersion   Int       @default(1)
+  publishedAt    DateTime?
+  updatedAt      DateTime  @updatedAt
+  shop           Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+}
+
+model StoreDomain {
+  id               String           @id @default(uuid()) @db.Uuid
+  shopId           String           @db.Uuid
+  hostname         String           @unique
+  type             StoreDomainType
+  isPrimary        Boolean          @default(false)
+  state            StoreDomainState @default(PENDING_VERIFICATION)
+  dnsChallengeHash String?
+  verifiedAt       DateTime?
+  tlsProviderRef   String?
+  tlsReadyAt       DateTime?
+  disabledReason   String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  shop             Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, state])
+}
+
+model StoreStatusHistory {
+  id         String             @id @default(uuid()) @db.Uuid
+  shopId     String             @db.Uuid
+  actorId    String?            @db.Uuid
+  machine    StoreStatusMachine
+  fromState  String?
+  toState    String
+  reason     String?
+  requestId  String
+  occurredAt DateTime           @default(now())
+  shop       Shop               @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  actor      User?              @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([shopId, machine, occurredAt])
+}
+
+model AuditEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  shopId       String   @db.Uuid
+  actorId      String?  @db.Uuid
+  action       String
+  resourceType String
+  resourceId   String?
+  reason       String?
+  requestId    String
+  metadata     Json
+  occurredAt   DateTime @default(now())
+  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([shopId, occurredAt])
+  @@index([shopId, resourceType, resourceId])
+}
+
+model PlatformAuditEvent {
+  id           String   @id @default(uuid()) @db.Uuid
+  actorId      String   @db.Uuid
+  action       String
+  resourceType String
+  resourceId   String?
+  reason       String?
+  requestId    String
+  metadata     Json
+  occurredAt   DateTime @default(now())
+  actor        User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, occurredAt])
+  @@index([resourceType, resourceId])
+}
+
+model SupportAccessGrant {
+  id             String    @id @default(uuid()) @db.Uuid
+  platformUserId String    @db.Uuid
+  shopId         String    @db.Uuid
+  scopes         String[]
+  reason         String
+  ticketRef      String?
+  startsAt       DateTime
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  approvedById   String    @db.Uuid
+  createdAt      DateTime  @default(now())
+  platformUser   User      @relation("SupportGrantSubject", fields: [platformUserId], references: [id], onDelete: Restrict)
+  shop           Shop      @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  approvedBy     User      @relation("SupportGrantApprover", fields: [approvedById], references: [id], onDelete: Restrict)
+
+  @@index([platformUserId, shopId, expiresAt, revokedAt])
+}

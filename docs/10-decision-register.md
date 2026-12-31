@@ -2,12 +2,12 @@
 
 This register is the source of truth for product and implementation choices. Decisions are explicit to prevent undocumented assumptions. Update affected documents whenever a decision changes.
 
-## D-001 — Product is a multi-tenant SaaS modular monolith
+## D-001 — Each store is a separately billed tenant
 
 - **Status:** Accepted
-- **Decision:** One hosted application serves multiple shop workspaces. MVP has one workspace per shop owner, while entities and authorization support multiple branches/locations within a workspace. Start as a modular monolith.
-- **Reason:** Keeps operational flows and stock/sale transactions consistent without premature distributed services.
-- **Consequence:** Tenant isolation is a release-critical invariant; platform operators need controlled support tooling.
+- **Decision:** One hosted application serves multiple store tenants. A user may own or join multiple stores; each store has its own approval, subscription, invoice/payment records, public landing page, domain, and service status. Branches/locations are separate inventory subdivisions within a store. Start as a modular monolith.
+- **Reason:** Owners manage their own stores while the platform retains a clear tenant and billing boundary.
+- **Consequence:** Every query and domain mapping is store-scoped; platform status administration is separate from store business access.
 
 ## D-002 — Mobile-first PWA, not native apps
 
@@ -23,12 +23,12 @@ This register is the source of truth for product and implementation choices. Dec
 - **Reason:** Initial target customers are small shops in Bangladesh.
 - **Consequence:** Currency/timezone are explicit per shop; implementation does not claim general international readiness.
 
-## D-004 — Phone-led authentication
+## D-004 — Phone-led authentication with mandatory owner/admin MFA
 
 - **Status:** Accepted
-- **Decision:** Phone is the primary account identifier; verified phone is required. Password-based account credential is the baseline; optional passwordless login may be added only through a selected provider and security review. Email is optional.
+- **Decision:** Phone is the primary account identifier; verified phone and password-based credentials are required. Password reset uses verified phone and revokes other sessions. TOTP MFA is mandatory for store owners and platform administrators; staff may be required by the owner. Email is optional. Recovery codes are one-time and stored hashed.
 - **Reason:** Fits target users and order contact patterns.
-- **Consequence:** Production requires an SMS provider and abuse controls. Provider selection, contract, pricing, and credentials are production setup gates, not silently chosen here.
+- **Consequence:** Production requires an SMS provider, TOTP secret encryption/key management, recovery procedures, and abuse controls. Provider selection, contract, pricing, and credentials are production setup gates, not silently chosen here.
 
 ## D-005 — PostgreSQL is authoritative
 
@@ -93,6 +93,34 @@ This register is the source of truth for product and implementation choices. Dec
 - **Reason:** Establishes measurable initial operational goals without promising unproven enterprise reliability.
 - **Consequence:** Backup, monitoring, restore drill, and incident response are launch gates; revise based on measured usage.
 
+## D-014 — Platform admin and store roles are separate
+
+- **Status:** Accepted
+- **Decision:** Use a distinct platform-admin console, role namespace, and permission checks. Platform roles include super administrator, billing administrator, and support operator. Super administrators can manage every store's administrative status but do not get default access to store sales, inventory, customer records, or payment evidence.
+- **Reason:** Platform control must not become an implicit backdoor into tenant business data.
+- **Consequence:** Any exceptional business-data support access is explicitly scoped, time-limited, reasoned, approved, and audited; public signup cannot create platform users.
+
+## D-015 — Store approval and paid service are independent gates
+
+- **Status:** Accepted
+- **Decision:** Keep review status, subscription status, and service status as separate state machines. Public storefront, POS, and online orders require approval, an active subscription, and no suspension.
+- **Reason:** Review approval alone does not mean payment is settled or service is active.
+- **Consequence:** Owner may complete private setup while pending. Expired, unpaid, or cancelled stores become read-only with billing/export access and no automatic deletion or implicit grace period.
+
+## D-016 — SaaS billing is per store and manually reconciled in MVP
+
+- **Status:** Accepted
+- **Decision:** Each store has an independent BDT plan, invoice, payment submission, and subscription. Platform admins configure monthly/annual plans and prices. Owners submit external payment details; billing admins explicitly verify/reject them. No default trial/free plan, hardcoded price, proration, or automated payment confirmation.
+- **Reason:** Pricing and payment provider contracts are not supplied and must not be invented or misrepresented.
+- **Consequence:** At least one plan and payment instruction must be configured before production onboarding opens. Plan changes apply at renewal; each invoice snapshots its price/terms. Gateway integration requires a separate decision.
+
+## D-017 — Owner pages are structured and custom domains are verified
+
+- **Status:** Accepted
+- **Decision:** Every active store gets an owner-managed structured landing page on a unique platform subdomain. MVP allows one optional custom domain per store after server-side DNS ownership verification and TLS readiness. Arbitrary scripts, CSS, executable embeds, and unsanitized HTML are prohibited.
+- **Reason:** Gives each store control of its identity while limiting cross-tenant routing and content-injection risk.
+- **Consequence:** Custom-domain onboarding stays disabled until hosting supports secure automated validation and certificate provisioning; platform subdomain remains fallback.
+
 ## Open production gates (not undocumented assumptions)
 
 These are intentionally unresolved operational selections, not product behavior:
@@ -103,5 +131,8 @@ These are intentionally unresolved operational selections, not product behavior:
 4. Decide whether to launch with only manual payment recording or a specific provider integration; do not advertise automated confirmation until tested.
 5. Validate applicable tax configuration guidance and receipt requirements for the target business segments.
 6. Define support hours, escalation ownership, and pilot shop onboarding process.
+7. Configure at least one approved BDT plan, billing interval, exact price, invoice terms, and payment instructions; no price is presumed.
+8. Select DNS/TLS hosting support for custom domains, or disable custom-domain signup.
+9. Provision the first platform administrator through controlled bootstrap, require TOTP, and test account/2FA recovery and store suspension appeals.
 
 Each gate must have an owner and recorded completion before public production. Until then, development and staging use sandbox adapters and synthetic data.

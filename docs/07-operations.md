@@ -21,8 +21,11 @@ Production must explicitly configure and validate:
 - Database URL and TLS policy.
 - Session signing/encryption secret and cookie domain/security settings.
 - Public application/storefront origin and allowed origins.
+- Platform-admin bootstrap procedure and origin for the separate platform console.
+- Platform base domain, default store-subdomain routing, DNS ownership challenge settings, and TLS/domain provisioning integration. Custom-domain signup stays disabled if provider support is absent.
 - Object storage credentials/bucket and lifecycle policies.
 - SMS verification provider, sender identity, timeout, and rate limits.
+- Approved BDT plans, billing interval, invoice terms, payment-instruction text, and billing verification owners; no plan price is read from environment or hardcoded into UI.
 - Email provider only if enabled.
 - Error/metrics/tracing destinations and redaction rules.
 - Backup schedule, retention, alert destination, and restore owner.
@@ -48,6 +51,9 @@ Monitor:
 - Database saturation, connection pool, slow queries, storage, and failed migrations.
 - Sale completion failures, idempotency conflicts, stock projection mismatches, and queue age.
 - SMS delivery/verification failures and public endpoint abuse.
+- TOTP enrollment/recovery anomalies, password-reset volume, platform-admin privilege changes, and support-grant creation/expiry.
+- Store review queue age, invoice/payment verification backlog, subscription/service-state mismatches, and stores unexpectedly gated.
+- Custom-domain DNS verification failures, duplicate-hostname attempts, TLS provisioning errors, and certificate expiry.
 - Export/import job failures and storage lifecycle failures.
 - Backup completion, age, and restore readiness.
 
@@ -65,12 +71,16 @@ Support staff access to a shop is disabled by default. Any approved support acce
 2. Failed/slow database migration.
 3. Payment provider outage or false confirmation report.
 4. SMS/OTP delivery outage.
-5. Stock projection reconciliation.
-6. Stuck import/export or outbox job.
-7. Suspected account takeover / lost device.
-8. Tenant isolation or data exposure incident.
-9. Offline sale sync conflict and recovery.
-10. Customer data export and account closure request.
+5. Password reset and lost-TOTP recovery.
+6. Store approval, suspension, or appeal.
+7. SaaS payment evidence dispute and subscription reconciliation.
+8. Custom-domain verification/TLS failure or domain ownership dispute.
+9. Stock projection reconciliation.
+10. Stuck import/export or outbox job.
+11. Suspected account takeover / lost device.
+12. Tenant isolation or data exposure incident.
+13. Offline sale sync conflict and recovery.
+14. Customer data export and account closure request.
 
 ## 8. Release procedure
 
