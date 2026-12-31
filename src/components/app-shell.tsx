@@ -90,10 +90,6 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const primaryNavigation = navigation.slice(0, 3);
   const moreNavigation = navigation.slice(3);
 
-  if (pathname === "/register") {
-    return children;
-  }
-
   return (
     <div className="app-frame">
       <aside aria-label={t("mobileNavigation")} className="desktop-sidebar">
