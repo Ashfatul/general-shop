@@ -17,10 +17,8 @@ import type { MessageKey } from "@/i18n/messages";
 import type { DemoSectionId } from "@/lib/sections";
 
 const pageText: Record<DemoSectionId, { title: MessageKey; intro: MessageKey }> = {
-  orders: { title: "orders", intro: "demoOrdersIntro" },
   customers: { title: "customers", intro: "demoCustomersIntro" },
   purchases: { title: "purchases", intro: "demoPurchasesIntro" },
-  reports: { title: "reports", intro: "demoReportsIntro" },
   billing: { title: "billing", intro: "demoBillingIntro" },
   settings: { title: "settings", intro: "demoSettingsIntro" },
 };
@@ -292,10 +290,8 @@ export function DemoWorkspacePage({ section }: { section: DemoSectionId }) {
         <strong>{t("demoSampleData")}</strong>
         <span>{t("demoDataDisclaimer")}</span>
       </div>
-      {section === "orders" && <DemoOrders locale={locale} t={t} />}
       {section === "customers" && <DemoCustomers locale={locale} t={t} />}
       {section === "purchases" && <DemoPurchases locale={locale} t={t} />}
-      {section === "reports" && <DemoReports locale={locale} t={t} />}
       {section === "billing" && <DemoBilling locale={locale} t={t} />}
       {section === "settings" && <DemoSettings t={t} />}
     </main>
