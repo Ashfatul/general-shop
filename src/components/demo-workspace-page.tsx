@@ -281,8 +281,8 @@ export function DemoWorkspacePage({ section }: { section: DemoSectionId }) {
       <div className="page-heading">
         <div>
           <p className="eyebrow">{t("overview")}</p>
-          <h1>{t(pageText[section].title)}</h1>
-          <p className="page-intro">{t(pageText[section].intro)}</p>
+          <h1>{section}</h1>
+          <p className="page-intro"></p>
         </div>
         <span className="demo-data-badge"><span aria-hidden="true">●</span>{t("demoSampleData")}</span>
       </div>

@@ -1,11 +1,14 @@
 import { notFound, redirect } from "next/navigation";
-import { DemoWorkspacePage } from "@/components/demo-workspace-page";
+import { BillingManager } from "@/components/billing-manager";
+import { CustomersManager } from "@/components/customers-manager";
 import { InventoryManager } from "@/components/inventory-manager";
 import { OrdersManager } from "@/components/orders-manager";
 import { PointOfSaleManager } from "@/components/point-of-sale-manager";
 import { ProductCatalogManager } from "@/components/product-catalog-manager";
+import { PurchasesManager } from "@/components/purchases-manager";
 import { ReportsManager } from "@/components/reports-manager";
-import { isDemoSection, isSectionId, sectionIds } from "@/lib/sections";
+import { ShopSettingsManager } from "@/components/shop-settings-manager";
+import { isSectionId, sectionIds } from "@/lib/sections";
 import { getCurrentSession } from "@/server/auth/session";
 
 type SectionPageProps = {
@@ -23,71 +26,37 @@ export default async function SectionPage({ params }: SectionPageProps) {
     notFound();
   }
 
-  if (section === "products") {
-    const session = await getCurrentSession();
-    if (!session) {
-      redirect("/login");
-    }
-
-    const shops = session.user.stores.map(({ id, name, currency }) => ({
-      id,
-      name,
-      currency,
-    }));
-    return <ProductCatalogManager shops={shops} />;
+  const session = await getCurrentSession();
+  if (!session) {
+    redirect("/login");
   }
 
-  if (section === "inventory") {
-    const session = await getCurrentSession();
-    if (!session) {
-      redirect("/login");
-    }
+  const shops = session.user.stores.map(({ id, name, currency }) => ({
+    id,
+    name,
+    currency,
+  }));
 
-    const shops = session.user.stores.map(({ id, name }) => ({ id, name }));
-    return <InventoryManager shops={shops} />;
+  switch (section) {
+    case "products":
+      return <ProductCatalogManager shops={shops} />;
+    case "inventory":
+      return <InventoryManager shops={shops} />;
+    case "sell":
+      return <PointOfSaleManager shops={shops} />;
+    case "orders":
+      return <OrdersManager shops={shops} />;
+    case "reports":
+      return <ReportsManager shops={shops} />;
+    case "customers":
+      return <CustomersManager shops={shops} />;
+    case "purchases":
+      return <PurchasesManager shops={shops} />;
+    case "billing":
+      return <BillingManager shops={shops} />;
+    case "settings":
+      return <ShopSettingsManager shops={shops} />;
+    default:
+      notFound();
   }
-
-  if (section === "sell") {
-    const session = await getCurrentSession();
-    if (!session) {
-      redirect("/login");
-    }
-
-    const shops = session.user.stores.map(({ id, name }) => ({ id, name }));
-    return <PointOfSaleManager shops={shops} />;
-  }
-
-  if (section === "orders") {
-    const session = await getCurrentSession();
-    if (!session) {
-      redirect("/login");
-    }
-
-    const shops = session.user.stores.map(({ id, name, currency }) => ({
-      id,
-      name,
-      currency,
-    }));
-    return <OrdersManager shops={shops} />;
-  }
-
-  if (section === "reports") {
-    const session = await getCurrentSession();
-    if (!session) {
-      redirect("/login");
-    }
-
-    const shops = session.user.stores.map(({ id, name, currency }) => ({
-      id,
-      name,
-      currency,
-    }));
-    return <ReportsManager shops={shops} />;
-  }
-
-  if (isDemoSection(section)) {
-    return <DemoWorkspacePage section={section} />;
-  }
-
-  notFound();
 }
