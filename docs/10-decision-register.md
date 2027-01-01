@@ -19,16 +19,16 @@ This register is the source of truth for product and implementation choices. Dec
 ## D-003 — Bangladesh defaults
 
 - **Status:** Accepted
-- **Decision:** Default currency BDT, timezone `Asia/Dhaka`, interfaces Bangla and English, phone verification based on validated Bangladesh numbers.
+- **Decision:** Default currency BDT, timezone `Asia/Dhaka`, interfaces Bangla and English, and support for validated Bangladesh phone numbers in contact and phone-dependent order workflows. Account identity follows D-004.
 - **Reason:** Initial target customers are small shops in Bangladesh.
 - **Consequence:** Currency/timezone are explicit per shop; implementation does not claim general international readiness.
 
-## D-004 — Phone-led authentication with mandatory owner/admin MFA
+## D-004 — Email-primary authentication with mandatory owner/admin MFA
 
 - **Status:** Accepted
-- **Decision:** Phone is the primary account identifier; verified phone and password-based credentials are required. Password reset uses verified phone and revokes other sessions. TOTP MFA is mandatory for store owners and platform administrators; staff may be required by the owner. Email is optional. Recovery codes are one-time and stored hashed.
-- **Reason:** Fits target users and order contact patterns.
-- **Consequence:** Production requires an SMS provider, TOTP secret encryption/key management, recovery procedures, and abuse controls. Provider selection, contract, pricing, and credentials are production setup gates, not silently chosen here.
+- **Decision:** Email is the unique primary account identifier; verified email and password credentials are required for account registration and login. Phone is optional secondary contact information and is not a login identifier. Password reset uses a verified-email challenge and revokes other sessions. TOTP MFA is mandatory for store owners and platform administrators; staff may be required by the owner. Recovery codes are one-time and stored hashed. Verified phone remains a separate requirement for phone-dependent customer order workflows.
+- **Reason:** Email is the stable account identity and supports account verification/recovery; phone remains useful as optional contact information and for order confirmation.
+- **Consequence:** Production account verification/recovery requires an approved email provider, secret management, and abuse controls. Phone/SMS integration is separate and required only for workflows that require phone verification. Provider selection, contract, pricing, and credentials are production setup gates. This supersedes the previous phone-primary account decision.
 
 ## D-005 — PostgreSQL is authoritative
 
@@ -96,9 +96,9 @@ This register is the source of truth for product and implementation choices. Dec
 ## D-014 — Platform admin and store roles are separate
 
 - **Status:** Accepted
-- **Decision:** Use a distinct platform-admin console, role namespace, and permission checks. Platform roles include super administrator, billing administrator, and support operator. Super administrators can manage every store's administrative status but do not get default access to store sales, inventory, customer records, or payment evidence.
+- **Decision:** Use a distinct platform-admin console, role namespace, and permission checks. Super-admin manages the global permission catalog and platform role definitions/assignments. Platform roles include super administrator, billing administrator, and support operator. Super administrators can manage every store's administrative status but do not get default access to store sales, inventory, customer records, or payment evidence. Shop owners can customize role permissions only within their own shop and can manage assignments only for users strictly below them in that shop.
 - **Reason:** Platform control must not become an implicit backdoor into tenant business data.
-- **Consequence:** Any exceptional business-data support access is explicitly scoped, time-limited, reasoned, approved, and audited; public signup cannot create platform users.
+- **Consequence:** Role edits use checkboxes for usability but every action is server-authorized and deny-by-default; shop roles cannot affect global definitions or another shop. Any exceptional business-data support access is explicitly scoped, time-limited, reasoned, approved, and audited; public signup cannot create platform users.
 
 ## D-015 — Store approval and paid service are independent gates
 
@@ -121,18 +121,18 @@ This register is the source of truth for product and implementation choices. Dec
 - **Reason:** Gives each store control of its identity while limiting cross-tenant routing and content-injection risk.
 - **Consequence:** Custom-domain onboarding stays disabled until hosting supports secure automated validation and certificate provisioning; platform subdomain remains fallback.
 
-## D-018 — Phone signup verification policy
+## D-018 — Phone verification policy for phone-dependent workflows
 
-- **Status:** Accepted for the development implementation; production delivery remains gated.
-- **Decision:** Signup accepts validated Bangladesh mobile numbers and 12–128-character passwords, hashed with Argon2id. Verification uses a random six-digit code with a five-minute lifetime, five attempts, a 60-second resend cooldown, and a maximum of three issues per phone per hour. A successful verification creates a 12-hour session.
-- **Reason:** The flow needs explicit, testable security limits before an SMS provider is selected.
-- **Consequence:** Only the explicit development adapter may return the fresh code in its HTTP response. Production remains unavailable until an approved provider and per-IP abuse controls are configured.
+- **Status:** Accepted for phone-dependent customer/order workflows; superseded for account signup by D-004.
+- **Decision:** Phone is optional secondary account contact data. Where a feature (such as online order submission) requires proof of phone ownership, verify a supported Bangladesh number with a random six-digit code, five-minute lifetime, five attempts, 60-second resend cooldown, and no more than three issues per phone per hour. Phone verification does not create or authenticate a primary account session.
+- **Reason:** Order contact verification is separate from account identity and should not make a phone number the login credential.
+- **Consequence:** Only the explicit development adapter may return the fresh code in its HTTP response. Production phone verification remains gated on an approved SMS provider and abuse controls; account signup/recovery uses verified email under D-004.
 
 ## Open production gates (not undocumented assumptions)
 
 These are intentionally unresolved operational selections, not product behavior:
 
-1. Select and contract an SMS/OTP provider; configure production sender and delivery monitoring.
+1. Select and configure an email verification/recovery provider, sender, throttling, and delivery monitoring; configure SMS separately only if phone-dependent order verification is in the launch scope.
 2. Select hosting/database/object-storage providers and confirm data residency, backup, and cost.
 3. Approve privacy notice, terms, business-data retention period, and account closure procedure with appropriate local review.
 4. Decide whether to launch with only manual payment recording or a specific provider integration; do not advertise automated confirmation until tested.

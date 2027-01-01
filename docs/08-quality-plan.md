@@ -9,6 +9,7 @@ Test business invariants at their authoritative boundary. Use deterministic data
 ### Unit tests
 - Money calculations, tax configuration, discounts, rounding, and split tenders.
 - Permission policies and role-grant limits.
+- Email normalization/uniqueness, email verification expiry/replay, and rejection of phone as a login identifier.
 - Review/subscription/service state machines, invoice calculation snapshots, payment verification rules, and plan limit enforcement.
 - TOTP verification windows, recovery-code one-time use, password-reset expiry/replay prevention, and session revocation.
 - DNS hostname normalization, domain uniqueness, and custom-domain activation preconditions.
@@ -20,6 +21,7 @@ Test business invariants at their authoritative boundary. Use deterministic data
 - PostgreSQL constraints, transactions, migrations, tenant-scoped repositories.
 - Multiple stores per owner with independent memberships, subscriptions, invoices, and status.
 - Platform/store role isolation and metadata-only platform store queries.
+- Super-admin-only global permission/role changes; owner role changes stay within one shop and cannot target equal/higher authority.
 - Store approval, invoice/payment verification, activation gate, expiry-to-read-only, and suspension/reinstatement.
 - Storefront draft/publish and tenant resolution for platform subdomain and verified custom domain.
 - Sale completion with stock movement and idempotent retry.
@@ -32,6 +34,7 @@ Test business invariants at their authoritative boundary. Use deterministic data
 ### API tests
 - Authentication, authorization, schema errors, rate limits, pagination, idempotency, concurrency conflicts, stable error codes.
 - Cross-shop access attempts for every tenant-owned resource family.
+- Every protected read/write rejects missing, stale, cross-shop, or insufficient permission even when the UI checkbox/control is bypassed.
 - Platform endpoints reject store roles; platform users cannot access store business records without an active scoped support grant.
 - Password reset and 2FA enrollment/recovery enforce rate limits, one-time tokens/codes, and step-up requirements.
 - Payment verification, plan updates, review actions, domain status changes, and store suspension require platform permissions and audit events.
@@ -40,7 +43,7 @@ Test business invariants at their authoritative boundary. Use deterministic data
 
 ### End-to-end tests
 - Owner setup and staff invite.
-- Owner registration, phone verification, password reset/change, TOTP enrollment, recovery-code use/rotation, and session revocation.
+- Owner email registration/verification, email/password sign-in, password reset/change, optional phone contact, TOTP enrollment, recovery-code use/rotation, and session revocation.
 - Owner onboarding, store submission, admin review/change request/approval, plan selection, payment submission, billing verification, and activation.
 - Admin review/billing console status filtering and denial of store users from platform routes.
 - Owner landing-page edit/preview/publish and custom-domain DNS/TLS success/failure/fallback.

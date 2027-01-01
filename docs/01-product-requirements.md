@@ -9,14 +9,16 @@ General Shop is a multi-tenant SaaS. Each store is an isolated tenant for catalo
 Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P2** is post-MVP.
 
 ### 2.1 Access and shop setup
-- **P0:** Owner signs up with a Bangladeshi phone number, verifies it, creates a shop, and sets a password.
+- **P0:** Owner signs up and signs in with a unique, verified email address and password. Email is the primary account identifier; phone is optional secondary contact information and is never used as the account login identifier.
 - **P0:** A user may own or belong to multiple store tenants; each store has its own membership, approval, subscription, and status.
 - **P0:** Owner configures name, address, phone, logo, language, timezone, currency, business hours, receipt footer, and order policy.
-- **P0:** Owner invites staff by verified phone and assigns a role; invite expiry and revocation are visible.
+- **P0:** Owner invites staff by email and assigns a shop-scoped role; invite expiry and revocation are visible.
 - **P0:** Store owners and platform administrators must enroll TOTP 2FA; staff 2FA can be required by the owner for sensitive roles.
 - **P0:** One-time recovery codes are shown once, stored hashed, revocable/rotatable, and never emailed or logged.
-- **P0:** Sign-in, sign-out, password reset/change, phone change, TOTP setup/disable/recovery, session revocation, and verification have explicit success/error states.
-- **P0:** Password reset requires a verified phone challenge and single-use expiring reset token; successful reset revokes other sessions.
+- **P0:** Sign-in, sign-out, password reset/change, email change, phone change, TOTP setup/disable/recovery, session revocation, and verification have explicit success/error states.
+- **P0:** Password reset requires a verified-email challenge and single-use expiring reset token; successful reset revokes other sessions.
+- **P0:** Super-admin manages the global permission catalog and platform role definitions. Shop owners can configure role permissions only within their own shop and can assign or manage roles only for subordinate users in that shop.
+- **P0:** Role permissions are editable through grouped checkboxes. Every protected action is still authorized server-side using the current actor, shop, resource, and effective permission; hidden/disabled controls never grant or prove access.
 - **P0:** Owner can save/resume onboarding; store setup and subscription status are distinct and visible.
 - **P1:** Onboarding includes a guided sample-data-free checklist and import template.
 
@@ -32,6 +34,7 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P0:** Before activation, owner can complete onboarding, edit a private catalog/profile, and manage billing; public storefront, POS, and online orders remain disabled.
 - **P0:** Expired, unpaid, or cancelled stores become read-only: owner can access billing/status/export, but cannot create sales or public orders.
 - **P0:** No public account signup can grant platform-admin access. Initial super-admin is provisioned through a protected bootstrap procedure.
+- **P0:** Global permission and platform-role changes are super-admin-only, audited, and never editable from a shop context.
 
 ### 2.3 Pricing, invoices, and SaaS payment administration
 - **P0:** Platform admin configures plans with BDT price, monthly/annual interval, included features, limits, effective date, and availability.

@@ -13,6 +13,8 @@ The product and implementation baseline is defined in [`docs/00-project-plan.md`
 - Separate platform-admin permissions and console; platform staff do not automatically access store sales, inventory, or customer data.
 - Owner-managed public store landing pages, platform subdomains, and optional DNS-verified custom domains.
 - Mandatory TOTP two-factor authentication for store owners and platform admins, with recovery codes and password reset/change flows.
+- Email is the primary account identifier; phone is optional secondary account contact information and remains independently required for selected customer order workflows.
+- Super-admin manages the global permission catalog/platform roles; shop owners configure checkbox-based permissions only for their own shop and subordinate users. Every action is server-authorized.
 - Platform-configured BDT subscriptions and auditable manual payment verification until a gateway is explicitly approved and integrated.
 - POS and online ordering share one inventory and order ledger.
 - Cash and manually verified payment methods are supported without claiming a payment-provider integration that has not been configured.
@@ -47,7 +49,7 @@ npm run db:migrate:dev
 npm run dev
 ```
 
-The example `.env` enables a local-only, randomly generated phone-verification code in the development response. It is not sent by SMS and is unavailable when `NODE_ENV` is production. Do not use this adapter in production; signup stays disabled until an SMS provider is configured.
+The current development scaffold still uses a local-only phone-verification code; this existing phone-primary flow is not yet compliant with the email-primary account requirement. It is not sent by SMS and is unavailable when `NODE_ENV` is production. The target registration/login/recovery flow must use verified email before release.
 
 Set `NEXT_PUBLIC_APP_NAME` and `NEXT_PUBLIC_APP_NAME_BN` to change the displayed product name. Set `DEMO_MODE=true` and configure distinct `DEMO_<ROLE>_PHONE` values for each role in `.env` to show the demo-account buttons. They sign in directly without displaying or requiring a password and are disabled in production. The customer demo is a basic signed-in account; customer-specific features are not implemented yet.
 

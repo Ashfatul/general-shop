@@ -8,7 +8,7 @@ Current implementation progress is tracked in [Implementation Status](12-impleme
 
 **Deliver:** repository conventions, CI, app shell, design tokens, localization framework, database schema/migrations, per-store tenant context, password/session lifecycle, TOTP MFA, password recovery, separate platform/store permission contexts, audit event mechanism, health checks, environments.
 
-**Exit:** phone-sized app shell works in English and Bangla; signup/verification/password reset/TOTP/session revocation work with sandbox adapter; store and platform role-isolation tests pass; migration and backup strategy documented.
+**Exit:** phone-sized app shell works in English and Bangla; email-primary signup/verification/password reset/TOTP/session revocation work with sandbox adapter; phone is not used as account login; role checkbox edits remain shop-scoped and all API actions enforce server-side authorization; store and platform role-isolation tests pass; migration and backup strategy documented.
 
 ## Phase 1 — SaaS administration, billing, and store onboarding
 

@@ -23,13 +23,15 @@
 On phones, primary navigation is a bottom bar with Home, Sell, Orders, and More; remaining destinations are reachable within one tap from More. On larger screens, use a persistent side navigation. The current location and active shop are always visible.
 
 ### Store-owner SaaS workspace
-- **Onboarding:** account security, create store, profile, review, plan/payment, publish readiness.
+- **Onboarding:** email-based account security, create store, profile, review, plan/payment, publish readiness.
 - **My stores:** store switcher with each store's approval, subscription, domain, and service status.
 - **Storefront:** profile editor, preview/publish, platform URL, custom-domain verification.
 - **Billing:** plan comparison, invoice/payment instructions, payment submission, history, cancellation.
-- **Security:** password change/reset, TOTP status/setup, recovery codes, active sessions, phone verification.
+- **Security:** password change/reset, TOTP status/setup, recovery codes, active sessions, verified email, and optional phone verification.
 
 The owner can switch only among stores where they have a current membership. Store-specific settings and active-store context remain visible.
+
+When assigning or editing a role, the owner may select only users below the owner in the active shop's authority hierarchy. The UI must not offer the owner, an equal/higher-authority user, or users from another shop as editable targets. Checkbox state is a configuration aid, not an authorization signal; the server checks every action independently.
 
 ### Platform-admin console
 - **Overview:** review queue, active/suspended stores, invoices due, payment-verification queue, domain/TLS exceptions.
@@ -38,6 +40,7 @@ The owner can switch only among stores where they have a current membership. Sto
 - **Plans and billing:** plan configuration, invoice list, payment verification, subscription status and history.
 - **Domains:** ownership-verification and certificate-provisioning status.
 - **Platform staff and audit:** platform roles, access history, and support grants.
+- **Global permissions:** super-admin-only permission catalog and platform-role editor. Changes affect the platform globally and remain distinct from shop-local roles.
 
 The console uses a separate route group and navigation shell. Super-admin and billing actions require step-up authentication. Its desktop layout may prioritize dense operational tables, but approval and status tasks remain usable on phones.
 
@@ -48,8 +51,8 @@ The console uses a separate route group and navigation shell. Super-admin and bi
 ## 3. Core flow requirements
 
 ### First-run setup
-1. Enter phone number and verify code.
-2. Set password, enroll TOTP, save recovery codes, and accept terms/privacy notice.
+1. Register with email and password, then verify the email address. Phone is optional account contact data.
+2. Enroll TOTP, save recovery codes, and accept terms/privacy notice.
 3. Create the first store identity, language, timezone, and platform subdomain.
 4. Configure structured public profile and add/import products or continue with an empty catalog.
 5. Select an available plan and review its exact billing terms and invoice instructions.

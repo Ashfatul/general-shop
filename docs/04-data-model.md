@@ -34,16 +34,17 @@ User/Shop/Record --< AuditEvent
 ## 3. Core entities and required fields
 
 ### Identity and tenancy
-- **User:** `id`, normalized unique phone, optional email, status, locale, timestamps. Credentials and authenticators are separate security records.
+- **User:** `id`, normalized unique required email, optional normalized phone, email-verification timestamp, status, locale, timestamps. Email is the account identifier; phone is secondary contact data and is not used for login. Credentials and authenticators are separate security records.
 - **Credential:** `user_id`, adaptive password hash, password-updated time, and credential status. Never store plaintext/reversible password.
 - **Session:** user, hashed opaque token, created/last-used/expiry/revocation times, safe device metadata.
 - **PhoneVerificationChallenge:** user, Argon2id-hashed code, five-minute expiry, attempt count, consumed time; retain only for the short verification lifecycle.
+- **EmailVerificationChallenge:** user, hashed one-time token/code, short expiry, attempt count, consumed time; use for primary email verification and account recovery where specified.
 - **TotpFactor:** user, encrypted secret, confirmed/disabled timestamps, key version. Never expose the secret after enrollment.
 - **RecoveryCode:** user, one-way hash, consumed timestamp; issue once, display once, rotate by invalidating prior set.
-- **PasswordResetChallenge:** user, hashed single-use token, expiry, attempt/consumed time; delivery challenge is separately rate-limited.
+- **PasswordResetChallenge:** user, hashed single-use token, expiry, attempt/consumed time; deliver only to the account's verified email and rate-limit separately.
 - **Shop:** `id`, created-by user, name, unique platform slug, currency, timezone, default locale, validated settings, `review_status`, `service_status`, and timestamps.
 - **Membership:** `shop_id`, `user_id`, role reference, status, invited/accepted timestamps; unique active membership per pair.
-- **Role / Permission:** system role templates plus shop-specific role grants. Permission keys are stable strings, not labels; the default Owner, Manager, Cashier, and Stock clerk grants are defined in the [SaaS role matrix](./11-saas-platform.md#store-roles).
+- **Role / Permission:** super-admin-managed global permission catalog and platform role grants, plus shop-scoped roles whose permission-key assignments are configurable by that shop's owner. Permission keys are stable identifiers, not labels. Owner role management is limited to strictly subordinate users in that shop; a shop role cannot modify global definitions or another shop. Default shop templates are listed in the [SaaS role matrix](./11-saas-platform.md#store-roles).
 - **Location:** `shop_id`, name, address, type, status. MVP may expose one default location but must not assume a location-less inventory model.
 - **PlatformRoleGrant:** user, platform role (`super_admin`, `billing_admin`, `support_operator`), granted/revoked by, reason, timestamps. This is separate from shop membership.
 
@@ -112,6 +113,9 @@ User/Shop/Record --< AuditEvent
 16. Each store has independent invoices, payment records, plan/price snapshots, and service status.
 17. A subscription becomes active only after an authorized billing actor verifies payment or a separately approved provider confirms it.
 18. A custom hostname is unique across tenants and active only after server-observed ownership verification plus TLS readiness.
+19. Email is the unique primary account identifier; an optional phone number cannot authenticate or replace verified email.
+20. Shop role and permission assignments are tenant-scoped. Owners may alter only their shop's role mappings and may not administer an equal- or higher-authority user.
+21. Global permission definitions and platform roles are managed only by super-admin authority; all role/permission edits are audited.
 19. Storefront drafts are not publicly served; public host resolution returns data for exactly one active, eligible store.
 20. TOTP secrets are encrypted, recovery codes are hashed and one-use, and reset/session tokens are hashed and expiring.
 

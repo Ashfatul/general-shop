@@ -18,16 +18,16 @@ This document tracks implementation, not product requirements. A feature is mark
 | Next.js app shell, responsive navigation, English/Bangla UI scaffold | Done | The shell and preview pages build; no authenticated business data is shown. |
 | PWA manifest and liveness endpoint | Done | `/manifest.webmanifest` and `/api/v1/health` are present. |
 | PostgreSQL persistence foundation | Done | Prisma 7 schema, generated-client configuration, and migrations cover users/credentials/phone challenges/sessions/MFA records, shops/memberships/roles, platform role grants, SaaS billing, domains, and audit records. Migrations were applied to temporary PostgreSQL 18. |
-| Tenant role boundary | In progress | Server-side shop permission lookup derives the user from the verified session, then requires active user and membership plus the requested permission. Composite database keys reject cross-shop role assignment and cross-shop invoice/subscription references; endpoint-level allow/deny tests remain. |
+| Tenant role boundary and role administration | In progress | Server-side shop permission lookup derives the actor from the session and checks active membership, shop, and permission. Target policy: super-admin owns global permission/role configuration; shop owners customize only their own shop and manage only subordinate users. Checkbox UI and per-action server authorization, hierarchy checks, and endpoint allow/deny tests remain. |
 | Dependency baseline | Done | Clean install passed with zero npm audit findings; Prisma CLI/client, PostgreSQL adapter, and Argon2 library are pinned. |
 | Database readiness probe | Done | Liveness is separate from `/api/v1/health/ready`; verified 503 without database configuration and 200 with a migrated PostgreSQL instance. Production monitoring/alert wiring remains unconfigured. |
-| Account signup and phone verification | In progress | `/register`, `POST /api/v1/auth/signup`, and `POST /api/v1/auth/verify-phone` use a local-only random-code adapter, Argon2id hashes, expiring/attempt-limited challenges, phone resend limits, and 12-hour sessions. Production SMS provider and per-IP throttling remain gated. |
-| Session resolution and revocation boundary | Done | Opaque hashed cookies, active/verified-account checks, expiry/revocation enforcement, signup and password-login issuance, `/api/v1/me`, and same-origin logout are implemented. |
-| Owner draft-store creation | In progress | `/onboarding` form and `POST /api/v1/stores` create a private `DRAFT`/`SETUP_ONLY` tenant with owner membership, default roles/location/storefront draft, status history, and audit event in one transaction. Requires a phone-verified session with confirmed TOTP; account signup/login, TOTP UX, full onboarding fields, and endpoint integration tests remain. |
-| Password login | In progress | `/login` and `POST /api/v1/auth/login` verify normalized phone and Argon2id credentials, issue 12-hour opaque sessions, and apply a five-attempt 15-minute credential lockout. TOTP step-up remains separate. |
+| Email-primary account registration and verification | In progress | Current `/register`, `POST /api/v1/auth/signup`, and login are phone-primary and do not meet the accepted product requirement. Replace with normalized unique required email, email verification, email/password login and recovery; phone becomes optional secondary contact. Schema migration, email delivery, and abuse controls remain. |
+| Session resolution and revocation boundary | In progress | Opaque hashed cookies, expiry/revocation enforcement, `/api/v1/me`, and same-origin logout are implemented. Account eligibility and issuance currently depend on phone verification; migrate guards and signup/login issuance to verified email. |
+| Owner draft-store creation | In progress | `/onboarding` and `POST /api/v1/stores` create a private draft tenant and default scoped roles in one transaction. Target requires an email-verified account and confirmed TOTP; current route depends on phone verification. TOTP UX, full onboarding fields, and endpoint integration tests remain. |
+| Password login | In progress | `/login` and `POST /api/v1/auth/login` currently verify phone and Argon2id credentials. Migrate identifier to verified email only; keep the 12-hour session and five-attempt lockout. TOTP step-up remains separate. |
 | TOTP enrollment, verification, and recovery codes | Not started | Storage fields exist; encryption key management, verification services, and flows remain to be built. |
 | Password reset/change | Not started | Storage fields exist; verification delivery, one-use token handling, revocation, and UX remain to be built. |
-| Platform/store authorization separation | In progress | Separate platform-role records and shop permission lookup exist; platform permission checks, bootstrap, routes, and isolation tests remain. |
+| Platform/store authorization separation | In progress | Separate platform-role records and shop permission lookup exist; super-admin-only global permission management, shop-local owner customization, subordinate hierarchy enforcement, all-action server checks, and isolation tests remain. |
 | Audit event writer and authorization tests | Not started | Database tables exist; append-only write paths and automated access tests remain. |
 
 ## Later roadmap phases
@@ -44,7 +44,7 @@ This document tracks implementation, not product requirements. A feature is mark
 
 ## Open configuration and policy gates
 
-- Select and configure an SMS/OTP provider and per-IP throttling before phone verification or recovery can be used in production.
+- Select and configure an email provider and per-IP/per-email throttling for account verification and recovery. Configure SMS/per-phone throttling only for phone-dependent order workflows.
 - Configure a PostgreSQL connection for each development, test, staging, and production environment; production credentials are not present in the repository.
 - Select hosting/DNS/TLS and private file-storage providers before enabling custom domains or evidence uploads.
 - Set actual BDT plan prices and payment instructions before accepting subscriptions.
@@ -66,6 +66,7 @@ This document tracks implementation, not product requirements. A feature is mark
 - Password-login integration passed against temporary PostgreSQL 18: incorrect credentials returned `401`, valid credentials returned `200` with a 12-hour HttpOnly session, and cross-origin login returned `403`.
 - Demo-mode account login is enabled per environment: role buttons create separate super-admin, shop-owner, customer, and staff identities; production demo login is blocked.
 - Against a clean temporary PostgreSQL 18 database, all four role-only demo logins returned `200`; super admin received only `SUPER_ADMIN`, shop owner only `Owner`, staff only `Cashier`, and customer received no platform/shop grants. Demo users had no active password credential.
+- Local signup/login integration above verifies the current phone-primary code only; it is not acceptance evidence for the newly required email-primary account flow.
 - Production-mode signup and verification both returned `503 INTEGRATION_UNAVAILABLE` with local OTP mode set, returned no code, and created no account.
 - Build tooling ran under Node 22.14 in this environment, below the repository's declared Node `>=22.18.0` requirement. Production support still requires the declared runtime.
 

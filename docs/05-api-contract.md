@@ -51,9 +51,10 @@ Messages are localized where supported; clients branch on code, not message. Nev
 - `GET /api/v1/health/ready` — checks PostgreSQL availability; returns `503` without disclosing connection details when the dependency is unavailable.
 
 ### Session and membership
-- `POST /auth/signup` — create account and initiate phone verification.
-- `POST /auth/verify-phone` — validate one-time code.
-- `POST /auth/login`, `POST /auth/logout`, `POST /auth/password/forgot`, `POST /auth/password/reset`, `POST /auth/password/change`, `POST /auth/phone/change`.
+- `POST /auth/signup` — create account with email/password and initiate email verification.
+- `POST /auth/verify-email` — validate the primary email's one-time challenge.
+- `POST /auth/verify-phone` — validate optional secondary phone ownership where required by a feature.
+- `POST /auth/login`, `POST /auth/logout`, `POST /auth/password/forgot`, `POST /auth/password/reset`, `POST /auth/password/change`, `POST /auth/email/change`, `POST /auth/phone/change`.
 - `POST /auth/2fa/totp/setup`, `POST /auth/2fa/totp/confirm`, `POST /auth/2fa/totp/disable`, `POST /auth/2fa/recovery-codes/rotate`, `POST /auth/2fa/recovery`.
 - `GET /me`, `GET /me/stores`, `GET /me/sessions`, `DELETE /me/sessions/{sessionId}`.
 - `POST /stores` — create a new store tenant for the authenticated owner.
@@ -64,7 +65,7 @@ Messages are localized where supported; clients branch on code, not message. Nev
 ### Shop, settings, and roles
 - `GET/PATCH /shops/{shopId}`.
 - `GET/POST/PATCH /shops/{shopId}/locations`.
-- `GET/POST/PATCH /shops/{shopId}/roles`; owner-only role grants.
+- `GET/POST/PATCH /shops/{shopId}/roles`; shop-local role configuration and owner-only subordinate-user role grants.
 - `GET/PATCH /shops/{shopId}/settings/{section}` for receipt, payment, tax, locale, and storefront settings.
 - `GET/PATCH /shops/{shopId}/storefront-profile`, `POST /shops/{shopId}/storefront-profile/publish`, `POST .../unpublish`.
 - `GET/POST /shops/{shopId}/domains`, `POST /shops/{shopId}/domains/{domainId}/verify`, `DELETE /shops/{shopId}/domains/{domainId}`.
@@ -76,6 +77,7 @@ Messages are localized where supported; clients branch on code, not message. Nev
 
 ### Platform administration
 All routes below require a platform session, TOTP, and the named platform permission; store membership is not sufficient.
+- `GET/POST/PATCH /platform/permissions` and `/platform/roles` — super-admin-only management of the global permission catalog and platform role definitions; changes are audited and never alter shop-local roles.
 - `GET /platform/stores` — filter by review, subscription, invoice/payment, service, and domain status; administrative fields only.
 - `GET /platform/stores/{storeId}` — administrative status view, not business transaction data.
 - `POST /platform/stores/{storeId}/review/{approve|request-changes|reject|reopen}`.
@@ -129,21 +131,21 @@ This inventory defines resource boundaries, not a requirement to create every en
 
 ### Implemented store-draft creation
 
-`POST /api/v1/stores` is available to an authenticated, phone-verified account with a confirmed TOTP factor and an MFA-verified session; it also requires a same-origin request. Its JSON body allows only `name` (2–100 characters), `slug` (3–40 lowercase ASCII letters/numbers separated by single hyphens), and optional `defaultLocale` (`bn` or `en`, default `bn`). Unknown fields and invalid values return `400 VALIDATION_ERROR`; an occupied slug returns `409 CONFLICT`; missing/invalid session returns `401 UNAUTHENTICATED`; absent or unverified TOTP returns `403 MFA_REQUIRED`.
+`POST /api/v1/stores` is intended for an authenticated, email-verified account with a confirmed TOTP factor and an MFA-verified session; it also requires a same-origin request. Its JSON body allows only `name` (2–100 characters), `slug` (3–40 lowercase ASCII letters/numbers separated by single hyphens), and optional `defaultLocale` (`bn` or `en`, default `bn`). Unknown fields and invalid values return `400 VALIDATION_ERROR`; an occupied slug returns `409 CONFLICT`; missing/invalid session returns `401 UNAUTHENTICATED`; absent or unverified TOTP returns `403 MFA_REQUIRED`.
 
-Creation is one database transaction: it creates a `DRAFT`/`SETUP_ONLY` shop, active owner membership, default Owner/Manager/Cashier/Stock clerk roles and permission grants, one default location, a private storefront profile, review/service status history, and a shop audit event. It does not approve the store, create a subscription, publish the storefront, or set a public/custom domain. Success returns `201` with the persisted store state and request ID. The owner-facing form is at `/onboarding`; phone registration now creates a session after verification, but password login and TOTP enrollment remain unimplemented.
+Creation is one database transaction: it creates a `DRAFT`/`SETUP_ONLY` shop, active owner membership, default Owner/Manager/Cashier/Stock clerk roles and permission grants, one default location, a private storefront profile, review/service status history, and a shop audit event. It does not approve the store, create a subscription, publish the storefront, or set a public/custom domain. Success returns `201` with the persisted store state and request ID. The owner-facing form is at `/onboarding`. Current implementation is phone-primary and does not yet meet the email-primary account requirement.
 
-### Implemented password login
+### Current password login implementation (phone-primary; pending migration)
 
-`POST /api/v1/auth/login` accepts only `phone` and `password`. It normalizes supported Bangladesh mobile forms, requires an active phone-verified account and enabled credential, verifies the Argon2id password, and returns a generic `401 INVALID_CREDENTIALS` for an unknown account or incorrect password. Five incorrect attempts within the current credential state set a 15-minute lockout and return `429 RATE_LIMITED` with `Retry-After`. A successful login resets failed attempts and returns a 12-hour HttpOnly opaque session cookie. The route requires same-origin requests and does not mark a password-only session as MFA-verified. `/login` provides the sign-in UI.
+`POST /api/v1/auth/login` currently accepts `phone` and `password`; that implementation is not compliant with the revised product requirement. The target contract accepts normalized `email` and `password` only, requires a verified email and enabled credential, and returns generic `401 INVALID_CREDENTIALS` for an unknown account or incorrect password. Five incorrect attempts set a 15-minute lockout and return `429 RATE_LIMITED` with `Retry-After`. A successful login returns a 12-hour HttpOnly opaque session cookie and does not mark a password-only session as MFA-verified. `/login` provides the sign-in UI. The implementation and contract must be migrated together.
 
 When `DEMO_MODE=true`, the login page displays role-specific demo buttons for configured accounts. `POST /api/v1/auth/demo-login` accepts only a role identifier and creates a 12-hour session for that role's distinct `DEMO_<ROLE>_PHONE` account. Demo sign-in does not use or display a password, and is disabled in production. Super-admin, owner, and staff accounts receive separate platform or shop grants; the customer demo is a basic signed-in user because customer login features are not yet modeled.
 
-### Implemented local account registration and phone verification
+### Current implementation: local phone registration (not the target account flow)
 
-`POST /api/v1/auth/signup` accepts only `phone`, `password`, and optional `locale`. It normalizes supported Bangladesh mobile forms to E.164, requires a 12–128-character password, hashes it with Argon2id, and returns a generic `202` response to avoid account enumeration. The request creates a pending account and a hashed six-digit challenge only when `NODE_ENV=development` and `OTP_DELIVERY_MODE=local`; the fresh code is included only in that local response. Otherwise it returns `503 INTEGRATION_UNAVAILABLE` before creating an account.
+The existing `/api/v1/auth/signup` accepts `phone`, `password`, and optional `locale`, and `/api/v1/auth/verify-phone` activates the account after a local phone challenge. This is current implementation evidence only; it does not satisfy the email-primary product requirement. The target signup accepts email/password, initiates a short-lived email verification challenge, and activates only after verified email. A phone may be collected as optional secondary contact data. Production email delivery, per-IP/per-email throttling, and account recovery must be configured and tested before release.
 
-Codes expire after five minutes, allow five attempts, enforce a 60-second resend cooldown and a maximum of three issues per phone per hour. Successful verification deletes the user's outstanding challenge records; resend requests remove records older than one hour. `POST /api/v1/auth/verify-phone` accepts `phone` and `code`; success activates the account and returns a 12-hour HttpOnly session cookie. Both endpoints require same-origin requests. Per-IP throttling and an approved production SMS provider remain launch gates; TOTP enrollment and password login are separate follow-up features.
+The current local phone codes expire after five minutes, allow five attempts, enforce a 60-second resend cooldown and a maximum of three issues per phone per hour. Those implementation details do not define the target email-verification policy; email challenge limits and delivery behavior must be specified and tested as part of the migration.
 
 ## 5. Permission mapping
 
@@ -157,7 +159,9 @@ Codes expire after five minutes, allow five attempts, enforce a 60-second resend
 | View reports/export data | `reports.read`, `data.export` |
 | View/edit customer personal data | `customers.read`, `customers.write` |
 | Accept/reject online order | `orders.manage` |
-| Manage members/roles/settings | owner or explicit `staff.manage` / `settings.manage` |
+| Configure shop-local role permissions | active shop owner only; changes apply only to that shop |
+| Assign/manage a member role | shop owner for a strictly subordinate user in the same shop; target role cannot exceed actor authority |
+| Manage other delegated shop settings | owner or explicitly permissioned subordinate under `staff.manage` / `settings.manage` |
 | Create/edit own store and onboarding | active `store.owner` membership |
 | View own billing, submit payment | store owner; billing details scoped to own store |
 | Verify SaaS payment, edit plan, suspend store | platform `billing.manage` or `stores.manage`, with TOTP step-up |
@@ -165,9 +169,9 @@ Codes expire after five minutes, allow five attempts, enforce a 60-second resend
 | Access platform console | explicit platform role and platform permission; never inferred from shop role |
 | Temporary support access to store data | scoped support grant with reason, approver, expiry, and audit |
 
-Role definitions are configurable but cannot grant permissions beyond the shop owner's authority. Sensitive permission grants require audit logging and owner authorization.
+Role definitions are edited using grouped permission checkboxes. Checkboxes are a configuration UX only: the server must authorize every API/use-case, deny by default, and re-check actor, shop, target-user hierarchy, resource scope, and permission on every request. Shop owners may configure only shop-local roles and manage only strictly subordinate users in that shop. Changes are audited. A client-supplied role, checkbox state, hidden control, or shop ID is never authority.
 
-Platform roles are granted only by platform bootstrap/super-admin workflow. They are never represented as a store `roleId`.
+The super-admin manages global permission definitions and platform roles through a separate platform workflow. Platform roles are never represented as a store `roleId`; shop owners cannot change the global catalog or platform role assignments.
 
 ## 6. Public endpoint protections
 

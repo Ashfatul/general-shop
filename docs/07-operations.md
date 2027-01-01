@@ -2,7 +2,7 @@
 
 ## 1. Environments
 
-- **Local:** developer-owned database and sandbox adapters; fake SMS only in local/test.
+- **Local:** developer-owned database and sandbox adapters; the current local phone-code adapter is for phone-dependent test workflows only, and an email sandbox adapter is required for the target account flow.
 - **Test/CI:** isolated ephemeral database, deterministic fixtures, no real customer data or live payment credentials.
 - **Staging:** production-like configuration with sandbox integrations and synthetic data.
 - **Production:** managed runtime, managed PostgreSQL, private object storage, secret manager, domain/TLS, backups, monitoring.
@@ -26,9 +26,9 @@ Production must explicitly configure and validate:
 - Platform-admin bootstrap procedure and origin for the separate platform console.
 - Platform base domain, default store-subdomain routing, DNS ownership challenge settings, and TLS/domain provisioning integration. Custom-domain signup stays disabled if provider support is absent.
 - Object storage credentials/bucket and lifecycle policies.
-- SMS verification provider, sender identity, timeout, and rate limits.
+- Email verification/recovery provider, sender identity, timeout, per-IP/per-email rate limits, and delivery monitoring.
+- SMS provider and sender identity only if an explicitly phone-verified workflow requires it.
 - Approved BDT plans, billing interval, invoice terms, payment-instruction text, and billing verification owners; no plan price is read from environment or hardcoded into UI.
-- Email provider only if enabled.
 - Error/metrics/tracing destinations and redaction rules.
 - Backup schedule, retention, alert destination, and restore owner.
 - Tax/payment/shop settings are shop-level data, not global environment secrets.
@@ -52,7 +52,7 @@ Monitor:
 - HTTP availability, latency, error rate, and rate-limit spikes.
 - Database saturation, connection pool, slow queries, storage, and failed migrations.
 - Sale completion failures, idempotency conflicts, stock projection mismatches, and queue age.
-- SMS delivery/verification failures and public endpoint abuse.
+- Email delivery/verification failures and public endpoint abuse; SMS monitoring only when phone verification is enabled.
 - TOTP enrollment/recovery anomalies, password-reset volume, platform-admin privilege changes, and support-grant creation/expiry.
 - Store review queue age, invoice/payment verification backlog, subscription/service-state mismatches, and stores unexpectedly gated.
 - Custom-domain DNS verification failures, duplicate-hostname attempts, TLS provisioning errors, and certificate expiry.
@@ -72,7 +72,7 @@ Support staff access to a shop is disabled by default. Any approved support acce
 1. Database backup failure and restore.
 2. Failed/slow database migration.
 3. Payment provider outage or false confirmation report.
-4. SMS/OTP delivery outage.
+4. Email verification/recovery delivery outage.
 5. Password reset and lost-TOTP recovery.
 6. Store approval, suspension, or appeal.
 7. SaaS payment evidence dispute and subscription reconciliation.

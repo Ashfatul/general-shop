@@ -55,7 +55,7 @@ Creates pricing plans and invoices, records externally received subscription pay
 ## 4. Scope
 
 ### First release (MVP)
-- SaaS account registration/sign-in, Bangladeshi phone verification, password reset/change, TOTP two-factor setup/recovery, session revocation, and audit history.
+- Email-primary SaaS account registration/sign-in, email verification, password reset/change, TOTP two-factor setup/recovery, session revocation, and audit history. A phone number is optional account contact data; verified phone remains a separate requirement for customer order submission.
 - Guided store onboarding, owner self-service store creation, platform review/approval, change requests, rejection, suspension, and status history.
 - Separate platform-admin console with super-admin and billing permissions; store list/filter, approval queue, plan configuration, invoices, manually recorded payment verification, and service status.
 - Per-store BDT subscription plans and invoices. No default trial or free access; a plan's price and interval must be configured by platform administration before it can be sold.
@@ -105,7 +105,7 @@ Creates pricing plans and invoices, records externally received subscription pay
 | Store lifecycle | Draft → review → approved/changes requested/rejected; public operations require approval and active subscription |
 | Subscription | Platform-configured BDT plan, billed per store; manual payment record/verification in MVP; no default free tier or trial |
 | Storefront | Owner-managed structured landing page on platform subdomain; one optional custom domain per store after DNS ownership and TLS verification |
-| Account security | Password credential, verified-phone recovery, mandatory TOTP for store owners/platform admins, single-use recovery codes |
+| Account security | Email-primary verified account, password credential, verified-email recovery, mandatory TOTP for store owners/platform admins, single-use recovery codes |
 | Stock | Append-only stock movements; available stock is derived, with controlled reconciliation |
 | Customer ordering | Public shop-specific catalogue; phone verification before order submission |
 | Payment | Record payment method and verification state; no provider integration is implied |
@@ -129,7 +129,7 @@ Feature ordering and exit criteria are in the [roadmap](09-roadmap.md).
 ## 8. Success and release criteria
 
 MVP is ready for a controlled pilot only when:
-- Owner can register, verify phone, set a password, enroll mandatory TOTP, complete onboarding, create a store, and invite scoped staff.
+- Owner can register and sign in using a verified email address, set a password, enroll mandatory TOTP, complete onboarding, create a store, and invite scoped staff by email.
 - A platform administrator can approve/reject/suspend stores and see their review, subscription, payment, domain, and service status.
 - A store cannot publish its storefront or use live POS until approved and subscription-active; the owner can still complete onboarding while pending.
 - Store owners can update their structured landing-page profile; custom domains remain inactive until ownership verification and HTTPS provisioning succeed.
@@ -141,6 +141,7 @@ MVP is ready for a controlled pilot only when:
 - Import validation detects malformed rows and duplicate identifiers before applying changes.
 - A customer can submit an online order with a verified phone; staff can accept or reject it.
 - Every shop-owned record is tenant-scoped and authorization is tested at the service/API boundary.
+- Super-admin manages the global platform permission catalog and platform roles; a shop owner can configure role permission checkboxes only within their own shop and assign/manage roles only for subordinate shop users. Server authorization denies every action not explicitly granted.
 - Offline sales are visibly marked pending until server confirmation; conflicts are resolved without silent overwrite.
 - Bangla/English, phone, tablet, and desktop smoke tests pass.
 - Backups are automated and a restore drill meets the targets in the [operations plan](07-operations.md).

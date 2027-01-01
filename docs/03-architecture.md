@@ -86,7 +86,9 @@ The exact file layout may follow framework conventions, but these boundaries are
 
 Each store is a tenant and subscription boundary. A user can have memberships in multiple stores, with a different role in each. Every business query is scoped by `shop_id` and, where applicable, `location_id`. The server derives authorized store membership from the authenticated session; it does not trust a client-supplied shop ID as authorization. Repository APIs require tenant scope. PostgreSQL row-level security may be added as defense in depth, but application authorization and tenant-scoped queries remain mandatory and tested.
 
-Platform roles are a separate authorization namespace and session context. Platform route handlers must use platform permissions; store roles never imply platform authority. Platform admins can read administrative status metadata but not store sales, inventory, customer records, or evidence by default. Support access is a separate, time-limited, reasoned grant. Every use-case has a declared permission and checks it server-side before reading or mutating protected records.
+Platform roles and the global permission catalog are a separate authorization namespace and session context managed by super-admin workflows. Platform route handlers must use platform permissions; store roles never imply platform authority. Platform admins can read administrative status metadata but not store sales, inventory, customer records, or evidence by default. Support access is a separate, time-limited, reasoned grant.
+
+Shop owners can customize role-to-permission assignments only within each shop where they are the owner. Those role definitions never change the global catalog or another shop. An owner may manage role assignments only for users strictly below them in that shop's authority hierarchy. Every use-case declares its permission and checks the current actor, shop, target user/resource, and effective permission server-side before reading or mutating protected records. UI permission checkboxes only edit configuration; they do not authorize actions.
 
 ## 5. Transactional workflows
 
@@ -132,7 +134,8 @@ All stock allocation happens in the database transaction using row-level locking
 - Password hashes, session secrets, TOTP seeds, and recovery codes are server-only. Encrypt TOTP seeds at rest with a managed secret/key; store recovery-code hashes only.
 - TOTP is required for store owners and all platform administrators. A user must complete MFA enrollment before store activation or platform-admin actions.
 - Recovery codes are one-time, shown only at creation/rotation, and consumed atomically. Lost-factor account recovery uses a separately audited support review; support cannot read or issue the user's secret.
-- Password reset uses a verified phone challenge and single-use expiring token; password change requires current password or recent strong reauthentication. Revoke other sessions after a successful credential change.
+- Email is the unique, normalized primary account identifier. Account signup and sign-in require email and password; verify email before granting a fully active account. Phone is optional secondary contact data and is not accepted as the account login identifier.
+- Password reset uses a verified-email challenge and single-use expiring token; password change requires current password or recent strong reauthentication. Revoke other sessions after a successful credential change.
 - Password reset/change, TOTP setup/disable, billing verification, plan-price changes, platform role changes, and store suspension require audit and appropriate step-up.
 
 ## 9. Storefront domains and request routing

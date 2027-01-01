@@ -18,14 +18,14 @@ Every new store receives these system roles and permission grants in the same tr
 | Cashier | `catalog.read`, `sales.read`, `sales.create`, `customers.read`, `orders.read`. |
 | Stock clerk | `catalog.read`, `inventory.read`, `inventory.receive`, `inventory.adjust`, `inventory.count`. |
 
-These are initial least-privilege templates, not implicit platform roles. Any later role editor must keep grants within the store owner's authority and audit permission changes.
+These are initial least-privilege templates, not implicit platform roles. The super-admin manages the global permission catalog and platform-role definitions. A shop owner may customize permission checkboxes and role assignments only for that owner's shop; changes never affect global definitions or other shops. “Below the owner” means an explicit shop authority hierarchy, not role-name ordering: an owner may manage only subordinate users, never an owner or equal/higher-authority user. No shop role may exceed the owner's authority. Role changes are audited, and API/server checks enforce effective permissions on every action.
 
 ### Platform roles
 - **Super administrator:** manages platform staff, store review/status, all plan configuration, billing policy, domain support configuration, and platform-level settings.
 - **Billing administrator:** manages plans, invoices, payment submissions, verification, subscription status, and billing reports.
 - **Support operator:** sees account/store status and approved diagnostics; has no default access to store sales, inventory, customer records, or payment evidence beyond what is needed to resolve a support ticket.
 
-Platform roles are separate from store roles and are not ordinary store permissions. Public signup cannot create a platform user. Initial platform-admin provisioning uses a protected deployment/bootstrap procedure. Every privileged action is audited.
+Platform roles are separate from store roles and are not ordinary store permissions. Global permission definitions and platform roles are managed by super-admin authority. Public signup cannot create a platform user. Initial platform-admin provisioning uses a protected deployment/bootstrap procedure. Every privileged action is audited.
 
 Super administrators can review a store's status and administrative metadata across tenants. Reading business records or entering a store's working area requires a separate, time-limited support-access grant with a reason, explicit scope, and audit event. No silent impersonation.
 
@@ -61,7 +61,7 @@ Do not silently delete data or invent a grace period. A grace-period policy can 
 ## 3. Owner onboarding
 
 ### Required sequence
-1. Register with a Bangladeshi mobile number, verify ownership, and set a password.
+1. Register with email and password, then verify email. Phone is optional secondary contact data and is not the account identifier.
 2. Enroll TOTP two-factor authentication and safely save one-time recovery codes.
 3. Accept the current terms and privacy notice.
 4. Create a store: display name, owner contact, business type, address, default language, timezone, and a unique platform subdomain slug.
@@ -144,11 +144,11 @@ The store owner can see, without contacting support:
 - Subscription plan, amount, interval, paid-through date, current invoice, and payment-submission result.
 - Service status and exactly which features are locked/unlocked.
 - Platform-subdomain and custom-domain verification/TLS status with actionable DNS instructions.
-- Security status: phone verified, TOTP enabled, recovery codes remaining (count only), active sessions, and password-change route.
+- Security status: email verified, optional phone verification, TOTP enabled, recovery codes remaining (count only), active sessions, and password-change route.
 
 ## 9. Acceptance criteria
 
-- A new user can register, verify phone, configure password, enroll TOTP, save recovery codes, create a store, and resume onboarding.
+- A new user can register with email, verify email, enroll TOTP, save recovery codes, create a store, and resume onboarding. Phone is optional secondary account contact data.
 - A platform administrator can review a store and record an auditable approval/change request/rejection/suspension.
 - An owner can select a configured plan, see the exact invoice, submit manual payment evidence, and see pending/accepted/rejected status.
 - A store becomes operational only when review is approved and its subscription is active.
@@ -162,7 +162,7 @@ The store owner can see, without contacting support:
 
 Before production onboarding is opened:
 1. Configure at least one approved, priced plan, billing interval, invoice terms, and payment instructions.
-2. Select an SMS/OTP delivery provider and configure throttling, monitoring, and recovery.
+2. Select an email verification/recovery provider and configure per-IP/per-email throttling, monitoring, and recovery. Select an SMS provider only if verified-phone order workflows are included in the launch.
 3. Select a hosting/domain/TLS arrangement that supports custom-domain verification and certificate provisioning, or disable custom-domain signup until it does.
 4. Provision the first platform super-admin through a controlled bootstrap procedure and enroll/verify TOTP.
 5. Approve owner terms, privacy notice, cancellation/refund policy, payment reconciliation procedure, and business-record retention policy.

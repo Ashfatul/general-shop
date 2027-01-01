@@ -8,17 +8,17 @@ Protect shop data from cross-tenant access, credential abuse, unauthorized staff
 
 ## 2. Authentication
 
-- Phone number is the primary account identifier; normalize to E.164 after validating supported Bangladesh numbers.
-- New accounts verify phone ownership before shop creation or order management.
+- Email is the primary account identifier. Normalize consistently, enforce uniqueness case-insensitively, and verify email before activating account access. Login accepts email, never phone.
+- Phone is optional secondary account contact data, normalized to E.164 when provided. Phone verification is required only for explicitly phone-dependent workflows such as submitting an online customer order; it does not replace email verification or authenticate an account.
 - Passwords are 12–128 Unicode characters, with no composition rules; use Argon2id for password hashes. Passwordless login is outside the baseline and requires a separately approved decision. Never implement cryptography directly.
 - Phone-verification codes are random six-digit values, valid for five minutes, limited to five attempts, with a 60-second resend cooldown and at most three issues per phone per hour. Store only an adaptive hash; consume a successful challenge once and delete its record.
 - Store owners and every platform administrator must enroll TOTP before store activation or platform-admin actions. Staff MFA can be required by the owner for sensitive roles.
 - Store TOTP seeds encrypted at rest with managed key material; recovery codes are high-entropy, stored only as hashes, shown once, and invalidated on rotation.
-- Password reset requires verified-phone challenge, short-lived one-use reset token, attempt limits, generic responses, and revocation of all other active sessions.
+- Password reset requires a verified-email challenge, short-lived one-use reset token, attempt limits, generic responses, and revocation of all other active sessions.
 - Authenticated password changes require current password or strong recent reauthentication, then revoke other sessions and notify the verified account contact.
 - TOTP loss requires unused recovery code or an audited support recovery procedure; support staff cannot read a factor secret or silently bypass MFA.
-- Production phone verification/recovery requires a selected SMS provider, secret management, per-IP and per-phone rate limits, delivery monitoring, and abuse handling. Local development may explicitly set `OTP_DELIVERY_MODE=local`; only in `NODE_ENV=development` does that adapter return a fresh code in the response, and it never logs the code. Without a configured provider, production signup returns `503` without creating an account. No fixed OTP is allowed in any environment.
-- A phone-verification session expires after 12 hours. TOTP enrollment and password login remain separate required follow-up workflows.
+- Production account verification and recovery require an approved email provider, secret management, per-IP and per-email rate limits, delivery monitoring, and abuse handling. Without a configured provider, production signup returns `503` without creating an account. No fixed verification token is allowed in any environment.
+- A pre-verification session expires after 12 hours. Phone/SMS delivery may be configured separately for features that explicitly require verified phone ownership.
 - Use opaque, rotated sessions in Secure, HttpOnly, SameSite cookies; protect state-changing requests against CSRF.
 - Rate limit login, signup, recovery, OTP issue/verification, and public checkout.
 - Generic recovery responses prevent account enumeration.
@@ -29,9 +29,12 @@ Protect shop data from cross-tenant access, credential abuse, unauthorized staff
 
 - Deny by default; enforce permission on the server for every use-case and every API request.
 - Check authenticated user, active membership, shop scope, resource scope, and permission.
-- Never rely on hidden buttons or client roles as access control.
+- Super-admin manages the global permission catalog and platform roles. Shop owners customize only role-to-permission mappings for their own shop.
+- Shop owners may assign, edit, suspend, or remove roles only for subordinate users in that shop; deny changes to an owner or equal/higher-authority actor/target.
+- Provide grouped checkboxes for role configuration, but never rely on hidden buttons, disabled controls, submitted checkbox state, or client roles as access control.
+- Re-evaluate authorization server-side on every request and action; deny if identity, shop context, target hierarchy, or permission is missing or ambiguous.
 - Seed owner, manager, cashier, and stock clerk role templates; role assignment is explicit and auditable.
-- A user may not grant permissions they do not hold. Ownership transfer requires re-authentication and explicit confirmation.
+- A shop role cannot exceed the permission authority delegated by its owner. Shop owners cannot edit global definitions or cross-shop assignments. Ownership transfer requires re-authentication and explicit confirmation.
 - Platform roles use a separate grant table, session context, routes, and permissions from store memberships. No public registration path can create a platform user.
 - Super administrators see review, billing, domain, and service metadata only by default. Business-data access requires a separate scoped, expiring, reasoned support grant with an audit trail.
 - Billing administrators can verify SaaS payments and change plans only with explicit platform permission and fresh TOTP confirmation.
