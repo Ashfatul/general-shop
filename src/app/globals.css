@@ -470,6 +470,17 @@ svg {
 
 .system-home-actions {
   justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.system-home-actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin: 0;
 }
 
 .system-home-intro {
@@ -3240,18 +3251,22 @@ p {
   }
 
   .system-home-header {
-    align-items: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .system-home-actions {
-    gap: 7px;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 
+  .system-home-actions .language-button,
   .system-home-actions .account-login,
   .system-home-actions .primary-link {
     min-height: 36px;
-    padding: 0 9px;
-    font-size: 11px;
+    padding: 0 10px;
+    font-size: 12px;
   }
 
   .system-home-intro {
