@@ -57,6 +57,63 @@ export const messages = {
       "Review this store's plan, invoice, payment instructions, verification result, and subscription status here.",
     settingsDescription:
       "Manage store details, staff access, password and 2FA, tax, receipts, and operational preferences here.",
+    roleAdminTitle: "Roles and permissions",
+    roleAdminIntro:
+      "Configure shop-local access for staff. Changes apply only to this shop and never grant access beyond your own permissions.",
+    roleNoOwnerShops: "No owner-managed shop is available",
+    roleNoOwnerShopsHelp:
+      "Only the active owner of a shop can edit its staff roles.",
+    roleShopLabel: "Shop",
+    roleSelectTitle: "Choose a role",
+    roleSelectHelp:
+      "The Owner role is protected. New roles start with no permissions.",
+    roleNoEditableRoles: "There are no editable staff roles for this shop.",
+    rolePermissionsTitle: "Permissions",
+    rolePermissionsHelp:
+      "Select shop actions for this role. Its authority must remain strictly below the Owner role.",
+    roleSaveButton: "Save permissions",
+    roleSaving: "Saving…",
+    roleSaved: "Role permissions saved.",
+    roleCreateTitle: "Create a staff role",
+    roleCreateHelp:
+      "A new role starts with no permissions. Assign only the access it needs.",
+    roleNameLabel: "Role name",
+    roleCreateButton: "Create role",
+    roleCreated: "Role created with no permissions.",
+    roleMembersTitle: "Shop members",
+    roleMembersHelp:
+      "Assign roles only to active members below you in this shop. The owner role cannot be assigned here.",
+    roleNoMembers: "There are no active subordinate members in this shop.",
+    roleMemberFallback: "Shop member",
+    roleAssignLabel: "Role for member",
+    roleAssignButton: "Assign role",
+    roleMemberSaved: "Member role updated and audited.",
+    roleMfaRequired: "Verify two-factor authentication before managing roles.",
+    roleAccessDenied: "Only this shop's active owner can manage its roles.",
+    roleNameConflict: "A role with that name already exists in this shop.",
+    roleValidationFailed: "Check the role name and selected permissions.",
+    roleRequestFailed: "We could not load or save shop roles. Try again.",
+    globalPermissionCatalogLink: "Global permission catalog",
+    globalPermissionTitle: "Global permission catalog",
+    globalPermissionIntro:
+      "Only a platform super admin can manage global permissions. Changes are audited; new permissions are added to each shop owner's authority.",
+    globalPermissionAccessDenied:
+      "This area is restricted to platform super admins with verified two-factor authentication.",
+    globalPermissionConflict: "That global permission key already exists.",
+    globalPermissionRequestFailed:
+      "We could not load or save global permissions. Try again.",
+    globalPermissionCreateTitle: "Add a global permission",
+    globalPermissionCreateHelp:
+      "Use a lowercase dotted key. Adding a key grants it to shop owners only; staff roles remain unchanged until customized.",
+    globalPermissionKeyLabel: "Permission key",
+    globalPermissionDescriptionLabel: "Description",
+    globalPermissionCreateButton: "Add permission",
+    globalPermissionCreated: "Global permission added and audited.",
+    globalPermissionCatalogTitle: "Current permissions",
+    globalPermissionCatalogHelp:
+      "Keys cannot be renamed or deleted because shop roles may already use them.",
+    globalPermissionSaveButton: "Save description",
+    globalPermissionSaved: "Permission description saved.",
     backHome: "Back to overview",
     phaseFoundation: "Foundation",
     previewLabel: "App preview",
@@ -206,6 +263,63 @@ export const messages = {
       "এখানে এই স্টোরের প্ল্যান, ইনভয়েস, পেমেন্ট নির্দেশনা, যাচাইয়ের ফল এবং সাবস্ক্রিপশনের অবস্থা দেখা যাবে।",
     settingsDescription:
       "এখানে স্টোরের তথ্য, কর্মীদের প্রবেশাধিকার, পাসওয়ার্ড ও ২-ধাপ নিরাপত্তা, ট্যাক্স, রসিদ এবং পছন্দ পরিচালনা হবে।",
+    roleAdminTitle: "ভূমিকা ও অনুমতি",
+    roleAdminIntro:
+      "দোকানের কর্মীদের স্থানীয় প্রবেশাধিকার নির্ধারণ করুন। পরিবর্তন শুধু এই দোকানে প্রযোজ্য এবং আপনার নিজের অনুমতির বেশি অধিকার দেয় না।",
+    roleNoOwnerShops: "মালিকানাধীন কোনো দোকান পাওয়া যায়নি",
+    roleNoOwnerShopsHelp:
+      "শুধু সক্রিয় দোকান-মালিক তার কর্মীদের ভূমিকা সম্পাদনা করতে পারবেন।",
+    roleShopLabel: "দোকান",
+    roleSelectTitle: "একটি ভূমিকা বেছে নিন",
+    roleSelectHelp:
+      "মালিকের ভূমিকা সুরক্ষিত। নতুন ভূমিকার শুরুতে কোনো অনুমতি থাকে না।",
+    roleNoEditableRoles: "এই দোকানে সম্পাদনযোগ্য কর্মী-ভূমিকা নেই।",
+    rolePermissionsTitle: "অনুমতি",
+    rolePermissionsHelp:
+      "এই ভূমিকার দোকানি কাজ নির্বাচন করুন। এর অধিকার মালিকের ভূমিকার চেয়ে সীমিত থাকতে হবে।",
+    roleSaveButton: "অনুমতি সংরক্ষণ করুন",
+    roleSaving: "সংরক্ষণ হচ্ছে…",
+    roleSaved: "ভূমিকার অনুমতি সংরক্ষিত হয়েছে।",
+    roleCreateTitle: "কর্মী-ভূমিকা তৈরি করুন",
+    roleCreateHelp:
+      "নতুন ভূমিকার শুরুতে কোনো অনুমতি থাকবে না। প্রয়োজনীয় অধিকারই দিন।",
+    roleNameLabel: "ভূমিকার নাম",
+    roleCreateButton: "ভূমিকা তৈরি করুন",
+    roleCreated: "কোনো অনুমতি ছাড়াই ভূমিকা তৈরি হয়েছে।",
+    roleMembersTitle: "দোকানের সদস্য",
+    roleMembersHelp:
+      "এই দোকানে আপনার অধীনস্থ সক্রিয় সদস্যদেরই ভূমিকা দিন। এখানে মালিকের ভূমিকা দেওয়া যাবে না।",
+    roleNoMembers: "এই দোকানে কোনো সক্রিয় অধীনস্থ সদস্য নেই।",
+    roleMemberFallback: "দোকানের সদস্য",
+    roleAssignLabel: "সদস্যের ভূমিকা",
+    roleAssignButton: "ভূমিকা দিন",
+    roleMemberSaved: "সদস্যের ভূমিকা পরিবর্তন ও অডিট করা হয়েছে।",
+    roleMfaRequired: "ভূমিকা পরিচালনার আগে দুই-ধাপ যাচাইকরণ নিশ্চিত করুন।",
+    roleAccessDenied: "শুধু এই দোকানের সক্রিয় মালিক ভূমিকা পরিচালনা করতে পারবেন।",
+    roleNameConflict: "এই নামে একটি ভূমিকা এই দোকানে আগে থেকেই আছে।",
+    roleValidationFailed: "ভূমিকার নাম ও নির্বাচিত অনুমতি যাচাই করুন।",
+    roleRequestFailed: "দোকানের ভূমিকা লোড বা সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+    globalPermissionCatalogLink: "গ্লোবাল অনুমতির তালিকা",
+    globalPermissionTitle: "গ্লোবাল অনুমতির তালিকা",
+    globalPermissionIntro:
+      "শুধু প্ল্যাটফর্ম সুপার অ্যাডমিন গ্লোবাল অনুমতি পরিচালনা করতে পারবেন। পরিবর্তন অডিট হয়; নতুন অনুমতি প্রতিটি দোকান-মালিকের ক্ষমতায় যুক্ত হয়।",
+    globalPermissionAccessDenied:
+      "এই অংশটি যাচাইকৃত দুই-ধাপ নিরাপত্তাসহ প্ল্যাটফর্ম সুপার অ্যাডমিনদের জন্য।",
+    globalPermissionConflict: "এই গ্লোবাল অনুমতি কী আগে থেকেই আছে।",
+    globalPermissionRequestFailed:
+      "গ্লোবাল অনুমতি লোড বা সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+    globalPermissionCreateTitle: "গ্লোবাল অনুমতি যোগ করুন",
+    globalPermissionCreateHelp:
+      "ছোট হাতের ডট-যুক্ত কী ব্যবহার করুন। নতুন কী শুধু দোকান-মালিকদের দেওয়া হবে; কর্মী-ভূমিকা কাস্টমাইজ না করা পর্যন্ত অপরিবর্তিত থাকবে।",
+    globalPermissionKeyLabel: "অনুমতি কী",
+    globalPermissionDescriptionLabel: "বিবরণ",
+    globalPermissionCreateButton: "অনুমতি যোগ করুন",
+    globalPermissionCreated: "গ্লোবাল অনুমতি যোগ ও অডিট করা হয়েছে।",
+    globalPermissionCatalogTitle: "বর্তমান অনুমতি",
+    globalPermissionCatalogHelp:
+      "দোকানের ভূমিকা এই কী ব্যবহার করতে পারে, তাই কী-এর নাম বদলানো বা মুছে ফেলা যাবে না।",
+    globalPermissionSaveButton: "বিবরণ সংরক্ষণ করুন",
+    globalPermissionSaved: "অনুমতির বিবরণ সংরক্ষিত হয়েছে।",
     backHome: "সারসংক্ষেপে ফিরুন",
     phaseFoundation: "ভিত্তি",
     previewLabel: "অ্যাপ প্রিভিউ",

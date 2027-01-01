@@ -65,7 +65,7 @@ Messages are localized where supported; clients branch on code, not message. Nev
 ### Shop, settings, and roles
 - `GET/PATCH /shops/{shopId}`.
 - `GET/POST/PATCH /shops/{shopId}/locations`.
-- `GET/POST/PATCH /shops/{shopId}/roles`; shop-local role configuration and owner-only subordinate-user role grants.
+- `GET/POST /shops/{shopId}/roles`, `PATCH /shops/{shopId}/roles/{roleId}`; shop-local role configuration.
 - `GET/PATCH /shops/{shopId}/settings/{section}` for receipt, payment, tax, locale, and storefront settings.
 - `GET/PATCH /shops/{shopId}/storefront-profile`, `POST /shops/{shopId}/storefront-profile/publish`, `POST .../unpublish`.
 - `GET/POST /shops/{shopId}/domains`, `POST /shops/{shopId}/domains/{domainId}/verify`, `DELETE /shops/{shopId}/domains/{domainId}`.
@@ -77,7 +77,8 @@ Messages are localized where supported; clients branch on code, not message. Nev
 
 ### Platform administration
 All routes below require a platform session, TOTP, and the named platform permission; store membership is not sufficient.
-- `GET/POST/PATCH /platform/permissions` and `/platform/roles` — super-admin-only management of the global permission catalog and platform role definitions; changes are audited and never alter shop-local roles.
+- `GET/POST/PATCH /platform/permissions` — super-admin-only management of the global permission catalog; changes are audited and never alter shop-local non-owner roles.
+- `GET/POST/PATCH /platform/roles` — super-admin-only platform role-definition management; platform role grants remain separate from shop roles.
 - `GET /platform/stores` — filter by review, subscription, invoice/payment, service, and domain status; administrative fields only.
 - `GET /platform/stores/{storeId}` — administrative status view, not business transaction data.
 - `POST /platform/stores/{storeId}/review/{approve|request-changes|reject|reopen}`.
@@ -147,6 +148,12 @@ When `DEMO_MODE=true`, the login page displays role-specific demo buttons for co
 
 Legacy phone challenges remain isolated from account activation: `POST /api/v1/auth/verify-phone` can set the optional phone-verification timestamp but cannot activate an account or issue a session. Production signup remains unavailable with `503 INTEGRATION_UNAVAILABLE` until an approved email provider and per-IP/per-email abuse controls are configured. Password recovery/change and email change are not implemented yet.
 
+### Implemented role and permission administration
+
+Shop role routes are under `/api/v1/shops/{shopId}/roles`. They require an active email-verified session, confirmed TOTP, active Owner membership, `staff.manage`, and ownership of the shop through its creator record. Writes also require a same-origin request. `GET` returns editable non-Owner roles, the owner's available permission catalog, and active subordinate members. `POST` creates a shop-local role using an explicit permission list; the UI creates it with no permissions. `PATCH /roles/{roleId}` replaces that role's permission set; the Owner role cannot be edited, unknown permission keys are rejected, and each subordinate role must remain strictly below the owner's authority. `PATCH /api/v1/shops/{shopId}/members/{memberId}` assigns a non-Owner role only to an active subordinate member in the same shop. Every mutation is transactional and audited; cross-shop IDs and owner self-management are denied.
+
+`GET/POST/PATCH /api/v1/platform/permissions` requires an active super-admin grant and an MFA-verified session. Super admins can create global permission definitions or update descriptions; keys cannot be renamed or deleted. Creating a definition adds it to each system Owner role across shops, while existing shop-local staff roles remain unchanged. Platform permission catalog mutations are written to platform audit events. Shop-owner APIs cannot mutate the global catalog, and platform super-admin status does not grant shop membership. The separate `/platform/roles` inventory remains planned; platform-role definitions are not editable through these permission endpoints.
+
 ## 5. Permission mapping
 
 | Operation | Minimum permission |
@@ -160,7 +167,7 @@ Legacy phone challenges remain isolated from account activation: `POST /api/v1/a
 | View/edit customer personal data | `customers.read`, `customers.write` |
 | Accept/reject online order | `orders.manage` |
 | Configure shop-local role permissions | active shop owner only; changes apply only to that shop |
-| Assign/manage a member role | shop owner for a strictly subordinate user in the same shop; target role cannot exceed actor authority |
+| Assign/manage a member role | shop owner for a strictly subordinate user in the same shop; target role must remain strictly below actor authority |
 | Manage other delegated shop settings | owner or explicitly permissioned subordinate under `staff.manage` / `settings.manage` |
 | Create/edit own store and onboarding | active `store.owner` membership |
 | View own billing, submit payment | store owner; billing details scoped to own store |

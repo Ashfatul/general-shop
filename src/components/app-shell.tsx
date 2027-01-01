@@ -19,7 +19,7 @@ const navigation: { href: string; label: MessageKey; icon: IconName }[] = [
   { href: "/reports", label: "reports", icon: "reports" },
   { href: "/storefront", label: "storefront", icon: "storefront" },
   { href: "/billing", label: "billing", icon: "billing" },
-  { href: "/settings", label: "settings", icon: "settings" },
+  { href: "/settings/roles", label: "settings", icon: "settings" },
 ];
 
 function isActive(pathname: string, href: string) {

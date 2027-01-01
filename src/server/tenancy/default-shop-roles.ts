@@ -102,6 +102,9 @@ export async function createDefaultShopRoles(
     select: { id: true, name: true },
   });
   const roleIds = new Map(roles.map(({ id, name }) => [name, id]));
+  const catalogPermissions = await transaction.permission.findMany({
+    select: { key: true },
+  });
 
   const rolePermissions = roleTemplates.flatMap(({ name, permissions }) => {
     const roleId = roleIds.get(name);
@@ -109,7 +112,12 @@ export async function createDefaultShopRoles(
       throw new Error(`Default shop role "${name}" was not created.`);
     }
 
-    return permissions.map((permissionKey) => ({ roleId, permissionKey }));
+    const assignedPermissions =
+      name === "Owner"
+        ? catalogPermissions.map(({ key }) => key)
+        : permissions;
+
+    return assignedPermissions.map((permissionKey) => ({ roleId, permissionKey }));
   });
 
   await transaction.rolePermission.createMany({ data: rolePermissions });

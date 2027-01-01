@@ -1,6 +1,7 @@
 import "server-only";
 
 import { MembershipStatus, UserStatus } from "@/generated/prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { getCurrentSession } from "@/server/auth/session";
 import { getPrismaClient } from "@/server/db/client";
 
@@ -16,6 +17,54 @@ export class ShopAccessDeniedError extends Error {
     super("The requested shop is not available to this account.");
     this.name = "ShopAccessDeniedError";
   }
+}
+
+export async function getShopOwnerAuthority(
+  transaction: Prisma.TransactionClient,
+  shopId: string,
+  userId: string,
+) {
+  const membership = await transaction.membership.findUnique({
+    where: { shopId_userId: { shopId, userId } },
+    select: {
+      status: true,
+      user: { select: { status: true } },
+      shop: { select: { createdById: true } },
+      role: {
+        select: {
+          id: true,
+          name: true,
+          isSystem: true,
+          permissions: { select: { permissionKey: true } },
+        },
+      },
+    },
+  });
+
+  if (
+    !membership ||
+    membership.status !== MembershipStatus.ACTIVE ||
+    membership.user.status !== UserStatus.ACTIVE ||
+    membership.shop.createdById !== userId ||
+    membership.role.name !== "Owner" ||
+    !membership.role.isSystem
+  ) {
+    return null;
+  }
+
+  const permissionKeys = membership.role.permissions.map(
+    ({ permissionKey }) => permissionKey,
+  );
+  if (!permissionKeys.includes("staff.manage")) {
+    return null;
+  }
+
+  return {
+    shopId,
+    userId,
+    ownerRoleId: membership.role.id,
+    permissionKeys,
+  };
 }
 
 export async function requireShopPermission(
