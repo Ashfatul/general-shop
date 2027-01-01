@@ -15,7 +15,7 @@ This document tracks implementation, not product requirements. A feature is mark
 
 | Area | Status | Evidence / remaining work |
 |---|---|---|
-| Next.js app shell, responsive navigation, English/Bangla UI scaffold | Done | The shell and preview pages build; no authenticated business data is shown. |
+| Next.js app shell, responsive navigation, English/Bangla UI scaffold | Done | Core live workspaces are separated from clearly labeled static-data previews for unfinished sections; sample records are presentation-only. See `docs/13-dynamic-ui-transition.md` for the section-by-section live-data plan. |
 | PWA manifest and liveness endpoint | Done | `/manifest.webmanifest` and `/api/v1/health` are present. |
 | PostgreSQL persistence foundation | Done | Prisma 7 schema, generated-client configuration, and migrations cover users/credentials/phone challenges/sessions/MFA records, shops/memberships/roles, platform role grants, SaaS billing, domains, and audit records. Migrations were applied to temporary PostgreSQL 18. |
 | Tenant role boundary and role administration | In progress | Shop-owner APIs now list/create/update shop-local roles and assign subordinate members; checkbox UI is implemented. Writes require owner authority, MFA, same-origin requests, and strict permission-subset enforcement; Owner roles are protected. Super-admin APIs manage the global permission catalog separately, adding new permissions to system Owner roles without changing staff roles. Isolated HTTP checks cover these boundaries. Authorization for future business endpoints and automated regression coverage remain. |
@@ -34,12 +34,12 @@ This document tracks implementation, not product requirements. A feature is mark
 
 | Phase | Status | Remaining outcome |
 |---|---|---|
-| 1 — SaaS administration and onboarding | In progress | Private draft-store creation has started. Owner signup/login, full onboarding, review/admin console, configured plans, payment reconciliation, storefront editor, and domain verification/TLS remain. |
+| 1 — SaaS administration and onboarding | In progress | Private draft-store creation has started; storefront and billing previews use labeled static data. Owner signup/login, full onboarding, review/admin console, configured plans, payment reconciliation, storefront editor, and domain verification/TLS remain. |
 | 2 — Catalog and inventory setup | In progress | Tenant-scoped category/product/variant models, permission-checked CRUD/search/archive APIs, and product/category/variant workspace UI are implemented and HTTP-verified against isolated PostgreSQL. Image storage, staff invitations, imports/exports, and broader migration-backed regression coverage remain. |
 | 3 — Inventory ledger | In progress | Tenant-scoped stock movement/balance schema, audited receipt/adjustment API, idempotency and no-negative-stock controls, and a bilingual stock workspace are implemented and HTTP-verified. Counts, expiry lots, transfers, and reservations remain. |
 | 4 — POS and receipts | In progress | A bilingual checkout workspace, server-calculated sale/tax totals, split tender entry, atomic stock deduction, sequential receipts, idempotent API, and pending non-cash tenders are implemented and HTTP-verified. Authorized verifiers have a pending-payment queue and can confirm/reject through an audited `payments.verify` endpoint that prevents cashier self-verification. Voids, returns/refunds, offline queue, and reconciliation remain. |
-| 5 — Customers, suppliers, reports, exports | Not started | Operational directories, replenishment, reports, alerts, audited exports. |
-| 6 — Online storefront and orders | Not started | Public catalog, phone-verified orders, fulfillment, custom-domain routing. |
+| 5 — Customers, suppliers, reports, exports | In progress | Bilingual static previews for customer directories, purchases/suppliers, and reports are implemented. Live customer/supplier/purchase/report APIs, filters, alerts, and audited exports remain. |
+| 6 — Online storefront and orders | In progress | Static storefront, order-queue, and launch-readiness previews are implemented. Public catalog, persisted phone-verified orders, fulfillment actions, and custom-domain routing remain. |
 | 7 — Pilot and launch readiness | Not started | Provider setup, legal/retention decisions, operations, restore, security and usability gates. |
 
 ## Open configuration and policy gates
@@ -59,7 +59,7 @@ This document tracks implementation, not product requirements. A feature is mark
 - Production readiness endpoint returned 503 with no database configuration and 200 after connecting to a migrated PostgreSQL instance.
 - Session profile/logout routes are implemented; integration checks cover active, expired, and revoked sessions plus cross-origin logout rejection. PostgreSQL adapter sessions are pinned to UTC to preserve expiry comparisons.
 - Store creation was exercised against temporary PostgreSQL 18: unauthenticated `401`, cross-origin `403`, missing TOTP `403`, unknown-field `400`, successful draft creation `201`, and duplicate slug `409`; persisted records included one owner membership, four roles, one location, one private storefront, two status-history rows, and one audit event.
-- Latest isolated locked-dependency validation passed lint, TypeScript, Prisma schema validation, and production build. The repository's existing `node_modules` contains Prisma 6.19 instead of the lockfile's 7.10.1; validation used a clean isolated install and did not replace workspace dependencies.
+- Static preview pages passed ESLint, TypeScript, and a production build with the installed Next.js 16.5.3 and Prisma 7.10.1 toolchain. The build ran under Node 22.14.0, below the declared `>=22.18.0` requirement; production support still requires the declared runtime.
 - Prisma configuration no longer requires `DATABASE_URL` for client generation. A clean install without that variable passed `npm run db:generate`, lint, type-check, schema validation, and production build; `db:migrate:deploy` still explicitly rejects a missing URL.
 - Previous phone-primary signup/verification tests are historical only; phone verification no longer activates an account or issues an account session.
 - Local signup/verification integration passed against temporary PostgreSQL 18: invalid phone `400`, cross-origin `403`, signup `202`, resend cooldown `429`, incorrect-code attempt cap `429`, successful verification `200`, one-time challenge deletion, active profile lookup, and 12-hour session issuance. The browser completed registration and reached the required TOTP setup gate.

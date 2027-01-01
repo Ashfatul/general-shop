@@ -1,9 +1,9 @@
 import { notFound, redirect } from "next/navigation";
+import { DemoWorkspacePage } from "@/components/demo-workspace-page";
 import { InventoryManager } from "@/components/inventory-manager";
 import { PointOfSaleManager } from "@/components/point-of-sale-manager";
 import { ProductCatalogManager } from "@/components/product-catalog-manager";
-import { ModulePlaceholder } from "@/components/module-placeholder";
-import { isSectionId, sectionIds } from "@/lib/sections";
+import { isDemoSection, isSectionId, sectionIds } from "@/lib/sections";
 import { getCurrentSession } from "@/server/auth/session";
 
 type SectionPageProps = {
@@ -55,5 +55,9 @@ export default async function SectionPage({ params }: SectionPageProps) {
     return <PointOfSaleManager shops={shops} />;
   }
 
-  return <ModulePlaceholder section={section} />;
+  if (isDemoSection(section)) {
+    return <DemoWorkspacePage section={section} />;
+  }
+
+  notFound();
 }

@@ -36,6 +36,7 @@ The product and implementation baseline is defined in [`docs/00-project-plan.md`
 | [Decision register](docs/10-decision-register.md) | Explicit baseline decisions and production gates |
 | [SaaS platform](docs/11-saas-platform.md) | Store lifecycle, platform administration, subscriptions, custom domains, and account security |
 | [Implementation status](docs/12-implementation-status.md) | Verified work, unfinished phases, and external setup gates |
+| [Dynamic UI transition](docs/13-dynamic-ui-transition.md) | Which sections still use sample fixtures and the order for connecting live data |
 
 ## Run locally
 
@@ -48,6 +49,8 @@ cp .env.example .env
 npm run db:migrate:dev
 npm run dev
 ```
+
+After the app starts, `GET /api/v1/health/ready` must return `200` before login or database-backed pages can work. A `503` means PostgreSQL is unreachable or rejected the configured `DATABASE_URL`; demo accounts also require a working database and do not bypass authentication. Use `npm run db:migrate:deploy` for an already-created deployment database instead of the development migration command.
 
 Local registration uses email and password, then verifies email with a six-digit code. Set `EMAIL_VERIFICATION_MODE="local"` for the development-only adapter; it does not send email and returns codes only in local development. Password reset and change are also local-only until an approved email provider and security-notification workflow are configured; production requests fail closed. Phone is optional account contact information and does not sign users in.
 
@@ -67,7 +70,7 @@ The Prisma client is generated automatically before `npm run dev`, `npm run type
 
 ## Project status
 
-Phase 0 is in progress. Verified implementation and remaining work are tracked in the [implementation status](docs/12-implementation-status.md). The preview intentionally contains no fabricated store records. See the [roadmap](docs/09-roadmap.md) for phase boundaries.
+Phase 0 is in progress. Verified implementation and remaining work are tracked in the [implementation status](docs/12-implementation-status.md). Unfinished sections use clearly labeled sample fixtures that are not persisted; the [dynamic UI transition tracker](docs/13-dynamic-ui-transition.md) documents how to replace them section by section. See the [roadmap](docs/09-roadmap.md) for phase boundaries.
 
 ## Start here
 
