@@ -27,6 +27,8 @@ Production must explicitly configure and validate:
 - Platform base domain, default store-subdomain routing, DNS ownership challenge settings, and TLS/domain provisioning integration. Custom-domain signup stays disabled if provider support is absent.
 - Object storage credentials/bucket and lifecycle policies.
 - Email verification/recovery provider, sender identity, timeout, per-IP/per-email rate limits, and delivery monitoring.
+- Security-notification email delivery for password changes and recovery, including delivery-failure and account-takeover handling.
+- `TOTP_ENCRYPTION_KEY`: a base64-encoded 32-byte key held in the secret manager, backed up under the secret-recovery procedure, and never rotated in place while encrypted factors still depend on it.
 - SMS provider and sender identity only if an explicitly phone-verified workflow requires it.
 - Approved BDT plans, billing interval, invoice terms, payment-instruction text, and billing verification owners; no plan price is read from environment or hardcoded into UI.
 - Error/metrics/tracing destinations and redaction rules.

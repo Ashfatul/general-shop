@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { appName } from "@/config/app";
 import type { MessageKey } from "@/i18n/messages";
 
 type RegistrationPhase = "details" | "verification";
@@ -105,7 +106,7 @@ export function RegistrationForm() {
         return;
       }
 
-      router.push("/onboarding");
+      router.push("/settings/security");
       router.refresh();
     } catch {
       setError(t("networkRequestFailed"));
@@ -119,7 +120,7 @@ export function RegistrationForm() {
       <section aria-labelledby="registration-title" className="auth-card">
         <Link className="auth-brand" href="/">
           <span aria-hidden="true" className="brand-mark">
-            G
+            {appName.trim().charAt(0).toUpperCase() || "S"}
           </span>
           <span>{t("brand")}</span>
         </Link>

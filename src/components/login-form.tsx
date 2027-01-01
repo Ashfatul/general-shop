@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { appName } from "@/config/app";
 import type { MessageKey } from "@/i18n/messages";
 
 type RequestError = {
@@ -11,6 +12,7 @@ type RequestError = {
     code?: string;
   };
 };
+type LoginResponse = RequestError & { mfaRequired?: boolean };
 
 type DemoRole = "super_admin" | "shop_owner" | "customer" | "staff";
 const demoRoleLabels: Record<DemoRole, MessageKey> = {
@@ -89,14 +91,14 @@ export function LoginForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const result = (await response.json()) as RequestError;
+      const result = (await response.json()) as LoginResponse;
 
       if (!response.ok) {
         setError(messageForError(result.error?.code, t));
         return;
       }
 
-      router.push("/onboarding");
+      router.push(result.mfaRequired ? "/settings/security" : "/onboarding");
       router.refresh();
     } catch {
       setError(t("networkRequestFailed"));
@@ -109,7 +111,9 @@ export function LoginForm({
     <main className="auth-page">
       <section aria-labelledby="login-title" className="auth-card">
         <Link className="auth-brand" href="/">
-          <span aria-hidden="true" className="brand-mark">G</span>
+          <span aria-hidden="true" className="brand-mark">
+            {appName.trim().charAt(0).toUpperCase() || "S"}
+          </span>
           <span>{t("brand")}</span>
         </Link>
         <p className="eyebrow">{t("accountSetup")}</p>
@@ -149,6 +153,10 @@ export function LoginForm({
             {busy ? t("signingIn") : t("signInButton")}
           </button>
         </form>
+
+        <p className="auth-footnote">
+          <Link href="/forgot-password">{t("forgotPassword")}</Link>
+        </p>
 
         {demoRoles.length > 0 && (
           <section aria-label={t("demoAccount")} className="demo-login-section">

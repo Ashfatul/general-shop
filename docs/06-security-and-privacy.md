@@ -13,9 +13,9 @@ Protect shop data from cross-tenant access, credential abuse, unauthorized staff
 - Passwords are 12–128 Unicode characters, with no composition rules; use Argon2id for password hashes. Passwordless login is outside the baseline and requires a separately approved decision. Never implement cryptography directly.
 - Phone-verification codes are random six-digit values, valid for five minutes, limited to five attempts, with a 60-second resend cooldown and at most three issues per phone per hour. Store only an adaptive hash; consume a successful challenge once and delete its record.
 - Store owners and every platform administrator must enroll TOTP before store activation or platform-admin actions. Staff MFA can be required by the owner for sensitive roles.
-- Store TOTP seeds encrypted at rest with managed key material; recovery codes are high-entropy, stored only as hashes, shown once, and invalidated on rotation.
-- Password reset requires a verified-email challenge, short-lived one-use reset token, attempt limits, generic responses, and revocation of all other active sessions.
-- Authenticated password changes require current password or strong recent reauthentication, then revoke other sessions and notify the verified account contact.
+- Store TOTP seeds encrypted at rest with managed key material; recovery codes are high-entropy, stored only as hashes, shown once, and invalidated on rotation. The implementation requires a base64-encoded 32-byte `TOTP_ENCRYPTION_KEY`, rejects repeated TOTP time steps, and locks verification for 15 minutes after five invalid attempts.
+- Password reset requires a verified-email challenge, short-lived one-use reset token, attempt limits, generic responses, and revocation of all active sessions. Local development implements the flow; production remains gated until approved email delivery and abuse controls are configured.
+- Authenticated password changes require the current password, revoke other sessions, and clear current-session MFA step-up. Production password change remains gated until security-notification delivery is configured.
 - TOTP loss requires unused recovery code or an audited support recovery procedure; support staff cannot read a factor secret or silently bypass MFA.
 - Production account verification and recovery require an approved email provider, secret management, per-IP and per-email rate limits, delivery monitoring, and abuse handling. Without a configured provider, production signup returns `503` without creating an account. No fixed verification token is allowed in any environment.
 - A pre-verification session expires after 12 hours. Phone/SMS delivery may be configured separately for features that explicitly require verified phone ownership.
@@ -67,7 +67,7 @@ Protect shop data from cross-tenant access, credential abuse, unauthorized staff
 
 ## 6. Audit trail
 
-Audit events are required for sign-in/security changes, member and role changes, product price changes, stock movement, sale completion/void/return, payment verification/rejection, order state transitions, imports/exports, and settings changes.
+Audit events are required for sign-in/security changes, member and role changes, product price changes, stock movement, sale completion/void/return, payment verification/rejection, order state transitions, imports/exports, and settings changes. TOTP enrollment, confirmation, successful step-up, and recovery-code use are recorded in user-security events.
 
 Events capture actor, shop, action, resource, timestamp, request ID, reason when applicable, and redacted relevant change summary. Audit records are append-only for application users and are available only to authorized shop roles. Platform support access is separately approved and logged.
 

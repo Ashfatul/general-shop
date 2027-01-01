@@ -65,12 +65,16 @@ User/Shop/Record --< AuditEvent
 - **Variant:** product, variant label/options, SKU, barcode, cost minor units, selling price minor units, optional compare-at price, low-stock threshold, unit.
 - SKU/barcode are unique per shop when non-null. Historical sale lines snapshot all customer-facing product labels and prices.
 
+The initial catalog migrations add tenant-scoped `Category`, `Product`, and `ProductVariant` records. Composite foreign keys keep category, product, and variant relationships inside one shop; product archive is soft; a partial unique index permits only one default variant per product. Product creation adds a `Default` variant, and the catalog UI/API also supports additional labeled variants. Image upload/storage is not implemented yet.
+
 ### Inventory
 - **StockMovement:** shop, location, product/variant, signed quantity, movement type, source entity/id, cost snapshot, lot reference, actor, occurred/created timestamp, reason, idempotency key.
 - **StockBalance (projection):** shop, location, product/variant, on-hand, reserved, available, projection version, updated timestamp. Rebuildable from movements plus active reservations.
 - **Lot/Batch:** product/variant, location, lot code, received date, expiry date, original quantity, status.
 - **Reservation:** order and order line, product/variant, location, quantity, state, expiry/release timestamp.
 - **StockCount:** location, state, started/completed by and timestamps; lines snapshot expected quantity and counted quantity.
+
+The first inventory implementation adds tenant-scoped `StockMovement` and `StockBalance` records. Receipts and reasoned adjustments append immutable movements and update the balance projection in one transaction; the database rejects zero movements and negative on-hand/reserved balances. Movement requests require an `Idempotency-Key`, bind it to the shop, actor, and request fingerprint, and record a shop audit event. Counts, transfers, lots/expiry, and reservations remain unimplemented.
 
 ### Sales and payments
 - **Sale:** shop, location, receipt number, customer nullable, cashier, status, currency, totals (subtotal, discount, tax, total, paid, due), local business date, idempotency key, completed timestamp.

@@ -19,6 +19,7 @@ const navigation: { href: string; label: MessageKey; icon: IconName }[] = [
   { href: "/reports", label: "reports", icon: "reports" },
   { href: "/storefront", label: "storefront", icon: "storefront" },
   { href: "/billing", label: "billing", icon: "billing" },
+  { href: "/settings/security", label: "securitySettingsNav", icon: "settings" },
   { href: "/settings/roles", label: "settings", icon: "settings" },
 ];
 
@@ -156,7 +157,12 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             </span>
             <LanguageSwitcher />
             <span aria-hidden="true" className="user-avatar">
-              GS
+              {appName
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part.charAt(0).toUpperCase())
+                .join("") || "S"}
             </span>
           </div>
         </header>

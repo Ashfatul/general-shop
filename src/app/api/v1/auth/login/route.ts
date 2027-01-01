@@ -95,6 +95,10 @@ export async function POST(request: Request) {
       status: true,
       emailVerifiedAt: true,
       credential: true,
+      totpFactors: {
+        where: { confirmedAt: { not: null }, disabledAt: null },
+        select: { id: true },
+      },
     },
   });
 
@@ -180,7 +184,11 @@ export async function POST(request: Request) {
   const token = await issueSession(user.id, expiresAt);
 
   return Response.json(
-    { authenticated: true, requestId },
+    {
+      authenticated: true,
+      mfaRequired: user.totpFactors.length > 0,
+      requestId,
+    },
     {
       headers: {
         "Cache-Control": "no-store",

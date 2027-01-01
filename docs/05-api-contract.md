@@ -37,7 +37,7 @@ Stable error codes include:
 - `UNAUTHENTICATED` (401)
 - `FORBIDDEN` (403)
 - `NOT_FOUND` (404; also used to avoid resource enumeration)
-- `CONFLICT`, `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `INSUFFICIENT_STOCK` (409)
+- `CONFLICT`, `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `IDEMPOTENCY_CONFLICT`, `INSUFFICIENT_STOCK` (409)
 - `RATE_LIMITED` (429, with `Retry-After`)
 - `INTEGRATION_UNAVAILABLE` (503)
 - `INTERNAL_ERROR` (500)
@@ -91,10 +91,11 @@ All routes below require a platform session, TOTP, and the named platform permis
 - `GET /platform/audit-events` — platform-admin audit, separately scoped from shop audit.
 
 ### Catalog and inventory
-- `GET/POST /shops/{shopId}/products`, `GET/PATCH /shops/{shopId}/products/{productId}`, `POST .../archive`.
-- `GET/POST/PATCH /shops/{shopId}/categories`.
-- `GET /shops/{shopId}/inventory/balances`, `GET /shops/{shopId}/inventory/movements`.
-- `POST /shops/{shopId}/inventory/receipts`, `POST /shops/{shopId}/inventory/adjustments`.
+- `GET/POST /shops/{shopId}/products`, `GET/PATCH /shops/{shopId}/products/{productId}`.
+- `POST /shops/{shopId}/products/{productId}/variants`, `PATCH /shops/{shopId}/products/{productId}/variants/{variantId}`.
+- `GET/POST /shops/{shopId}/categories`, `PATCH /shops/{shopId}/categories/{categoryId}`.
+- `GET /shops/{shopId}/inventory` — requires `inventory.read`; returns active locations/variants, tenant-scoped balances, and the 50 most recent movements. An optional `locationId` filters balances and movements.
+- `POST /shops/{shopId}/inventory/movements` — requires `inventory.receive` for `RECEIPT` or `inventory.adjust` for `ADJUSTMENT`, same-origin request, and `Idempotency-Key` header. Body accepts only `type`, `locationId`, `variantId`, `quantity` (decimal string, up to three places), and a required `reason`. Receipts must be positive; adjustments may be positive or negative but cannot make on-hand stock negative. The immutable movement, projection update, and audit event commit atomically. Replays with the same actor and payload return the original movement; reused keys with a different actor or payload return `409 IDEMPOTENCY_CONFLICT`.
 - `POST /shops/{shopId}/inventory/counts`, `POST .../counts/{countId}/complete`.
 - `GET /shops/{shopId}/inventory/expiry`, `GET /shops/{shopId}/inventory/low-stock`.
 - `POST /shops/{shopId}/imports`, `GET .../imports/{batchId}`, `POST .../imports/{batchId}/confirm`.
@@ -138,7 +139,9 @@ Creation is one database transaction: it creates a `DRAFT`/`SETUP_ONLY` shop, ac
 
 ### Current password login implementation (email-primary)
 
-`POST /api/v1/auth/login` accepts normalized `email` and `password`, requires a verified email and enabled credential, and returns generic `401 INVALID_CREDENTIALS` for an unknown account or incorrect password. Five incorrect attempts set a 15-minute lockout and return `429 RATE_LIMITED` with `Retry-After`. A successful login returns a 12-hour HttpOnly opaque session cookie and does not mark a password-only session as MFA-verified. `/login` provides the sign-in UI.
+`POST /api/v1/auth/login` accepts normalized `email` and `password`, requires a verified email and enabled credential, and returns generic `401 INVALID_CREDENTIALS` for an unknown account or incorrect password. Five incorrect attempts set a 15-minute lockout and return `429 RATE_LIMITED` with `Retry-After`. A successful login returns a 12-hour HttpOnly opaque session cookie and does not mark a password-only session as MFA-verified. The response includes `mfaRequired` when the account already has a confirmed TOTP factor; the sign-in UI then routes to `/settings/security` for step-up verification.
+
+`GET /api/v1/auth/totp` returns whether TOTP enrollment is pending or confirmed, the unused recovery-code count, and the current session's MFA-verification timestamp. Same-origin `POST /api/v1/auth/totp` starts or restarts enrollment and returns a one-time setup secret; the secret is encrypted at rest with `TOTP_ENCRYPTION_KEY`, a base64-encoded 32-byte server secret. Same-origin `POST /api/v1/auth/totp/verify` accepts only a six-digit authenticator code or an unused recovery code. Successful setup confirms the factor, verifies the current session, creates ten high-entropy recovery codes, and returns those codes once. Successful step-up verifies only the current session; used TOTP time steps and recovery codes are rejected. Five invalid attempts lock the factor for 15 minutes and return `429 RATE_LIMITED`. Mutations are transactional and create user-security audit events. `/settings/security` provides the enrollment and step-up UI.
 
 When `DEMO_MODE=true`, the login page displays role-specific demo buttons for configured accounts. `POST /api/v1/auth/demo-login` accepts only a role identifier and creates a 12-hour session for that role's distinct `DEMO_<ROLE>_PHONE` account. Demo sign-in does not use or display a password, and is disabled in production. Super-admin, owner, and staff accounts receive separate platform or shop grants; the customer demo is a basic signed-in user because customer login features are not yet modeled.
 
@@ -146,13 +149,31 @@ When `DEMO_MODE=true`, the login page displays role-specific demo buttons for co
 
 `POST /api/v1/auth/signup` accepts normalized `email`, `password`, optional Bangladesh `phone`, and optional `locale`. It returns a generic `202` response and creates a pending account plus short-lived challenge only when local email delivery is explicitly enabled. `POST /api/v1/auth/verify-email` consumes a one-time six-digit challenge, activates the account, sets the email verification timestamp, and issues a 12-hour session. Email challenges expire after five minutes, allow five attempts, enforce a 60-second resend cooldown, and allow at most three issues per email per hour. The code is returned only by the local development adapter.
 
-Legacy phone challenges remain isolated from account activation: `POST /api/v1/auth/verify-phone` can set the optional phone-verification timestamp but cannot activate an account or issue a session. Production signup remains unavailable with `503 INTEGRATION_UNAVAILABLE` until an approved email provider and per-IP/per-email abuse controls are configured. Password recovery/change and email change are not implemented yet.
+Legacy phone challenges remain isolated from account activation: `POST /api/v1/auth/verify-phone` can set the optional phone-verification timestamp but cannot activate an account or issue a session. Production signup remains unavailable with `503 INTEGRATION_UNAVAILABLE` until an approved email provider and per-IP/per-email abuse controls are configured. Local-only password recovery/change details follow; email change is not implemented yet.
+
+### Current password recovery and change implementation
+
+In local development only, `POST /api/v1/auth/password-reset/request` accepts a verified account email and returns a generic `202`; eligible accounts receive a random 256-bit reset token through the development-only `developmentToken` field. Tokens are stored only as SHA-256 hashes, expire after 15 minutes, allow five attempts, and are limited to three issues per hour with a 60-second cooldown. `POST /api/v1/auth/password-reset/confirm` accepts the email, one-time token, and new password; success updates the Argon2id credential and revokes all active sessions in one transaction. Production recovery returns `503 INTEGRATION_UNAVAILABLE` until an approved email delivery and abuse-control integration is available.
+
+`POST /api/v1/auth/password/change` requires a same-origin active session, the current password, and a valid new password. In local development it updates the Argon2id credential transactionally, revokes other sessions, and clears MFA verification on the current session. The route is gated outside local development until security-notification delivery is configured. `/forgot-password` and `/settings/security` provide the user flows; reset completion requires signing in again.
 
 ### Implemented role and permission administration
 
 Shop role routes are under `/api/v1/shops/{shopId}/roles`. They require an active email-verified session, confirmed TOTP, active Owner membership, `staff.manage`, and ownership of the shop through its creator record. Writes also require a same-origin request. `GET` returns editable non-Owner roles, the owner's available permission catalog, and active subordinate members. `POST` creates a shop-local role using an explicit permission list; the UI creates it with no permissions. `PATCH /roles/{roleId}` replaces that role's permission set; the Owner role cannot be edited, unknown permission keys are rejected, and each subordinate role must remain strictly below the owner's authority. `PATCH /api/v1/shops/{shopId}/members/{memberId}` assigns a non-Owner role only to an active subordinate member in the same shop. Every mutation is transactional and audited; cross-shop IDs and owner self-management are denied.
 
 `GET/POST/PATCH /api/v1/platform/permissions` requires an active super-admin grant and an MFA-verified session. Super admins can create global permission definitions or update descriptions; keys cannot be renamed or deleted. Creating a definition adds it to each system Owner role across shops, while existing shop-local staff roles remain unchanged. Platform permission catalog mutations are written to platform audit events. Shop-owner APIs cannot mutate the global catalog, and platform super-admin status does not grant shop membership. The separate `/platform/roles` inventory remains planned; platform-role definitions are not editable through these permission endpoints.
+
+### Current shop catalog implementation
+
+`GET /api/v1/shops/{shopId}/categories` and `GET /api/v1/shops/{shopId}/products` require `catalog.read`; create/update requests require `catalog.write`. The server checks active shop membership and the assigned role on every request. Write requests require same-origin headers. A response's `canWrite` value only controls the UI and does not authorize mutations.
+
+Category reads use a bounded cursor (`limit` 1–100, default 100) and may include archived categories. `POST /categories` creates a shop-local category, optionally under an active category in the same shop. `PATCH /categories/{categoryId}` changes the name, Bangla name, sort order, or archive state. Product reads use `limit` 1–100 (default 50), cursor, optional case-insensitive name/SKU/barcode search, category filter, and `includeArchived`. Cross-shop cursors and category IDs are rejected.
+
+`POST /products` validates product and default-variant fields, checks the selected active category belongs to the shop, and creates the product, its `Default` variant, and an audit event in one transaction. `PATCH /products/{productId}` updates product fields and that default variant, including soft archive/restore. `POST /products/{productId}/variants` adds a non-default variant (up to 100 per product); `PATCH /products/{productId}/variants/{variantId}` updates its fields or active status. Variant-creation limits are serialized on the product row, and the database enforces one default variant. SKU and barcode are normalized to uppercase and are unique within a shop; conflicts return `409 CONFLICT`. Prices are non-negative integer minor-unit strings in API writes; the UI converts decimal shop-currency input without floating-point arithmetic. Compare-at price must exceed selling price, tax is bounded to 0–10000 basis points, and low-stock threshold allows up to three decimal places. Product reads return all variants. Image uploads, CSV import/export, and database-backed catalog integration tests remain outstanding.
+
+### Current inventory ledger implementation
+
+`GET /api/v1/shops/{shopId}/inventory` requires `inventory.read` and returns active locations/variants, persisted balances, and up to 50 recent tenant-scoped movements. The stock workspace lets permitted members select a location and variant. `POST /api/v1/shops/{shopId}/inventory/movements` requires a same-origin request, an active location and variant in the same shop, and `inventory.receive` or `inventory.adjust` according to movement type. It requires an `Idempotency-Key` header and a reason; requests are actor-bound and payload-fingerprinted. Balance rows are locked while applying a movement; insufficient adjustments are rejected, and movement, balance, and audit writes are atomic. Counts, transfers, batches/expiry, reservations, and inventory integration automation remain outstanding.
 
 ## 5. Permission mapping
 

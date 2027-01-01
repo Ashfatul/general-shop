@@ -49,7 +49,9 @@ npm run db:migrate:dev
 npm run dev
 ```
 
-Local registration uses email and password, then verifies email with a six-digit code. Set `EMAIL_VERIFICATION_MODE="local"` for the development-only adapter; it does not send email and returns the code only in local development. Production signup returns `503` until an approved email provider and abuse controls are configured. Phone is optional account contact information and does not sign users in. Password recovery is not implemented yet.
+Local registration uses email and password, then verifies email with a six-digit code. Set `EMAIL_VERIFICATION_MODE="local"` for the development-only adapter; it does not send email and returns codes only in local development. Password reset and change are also local-only until an approved email provider and security-notification workflow are configured; production requests fail closed. Phone is optional account contact information and does not sign users in.
+
+Before enrolling an authenticator or creating a store, configure `TOTP_ENCRYPTION_KEY` as a base64-encoded 32-byte secret (for example, `openssl rand -base64 32`). Keep it private and back it up in the deployment secret manager; losing it makes stored authenticator seeds unusable. Account security is available at `/settings/security`; recovery codes are shown only once after enrollment.
 
 Set `NEXT_PUBLIC_APP_NAME` and `NEXT_PUBLIC_APP_NAME_BN` to change the displayed product name. Set `DEMO_MODE=true` and configure distinct `DEMO_<ROLE>_PHONE` values for each role in `.env` to show the demo-account buttons. They sign in directly without displaying or requiring a password and are disabled in production. The customer demo is a basic signed-in account; customer-specific features are not implemented yet.
 

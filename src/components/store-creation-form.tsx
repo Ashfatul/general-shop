@@ -153,7 +153,9 @@ export function StoreCreationForm() {
         <section className="store-setup-card" role="status">
           <h2>{t("twoFactorRequiredTitle")}</h2>
           <p>{t("twoFactorRequiredForStore")}</p>
-          <p className="module-note">{t("twoFactorNotAvailableYet")}</p>
+          <Link className="primary-link" href="/settings/security">
+            {t("totpSetupRequiredLink")}
+          </Link>
         </section>
       )}
 

@@ -87,6 +87,7 @@ export async function getCurrentSession() {
                   id: true,
                   name: true,
                   slug: true,
+                  currency: true,
                   reviewStatus: true,
                   serviceStatus: true,
                 },
