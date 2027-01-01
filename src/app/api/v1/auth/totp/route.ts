@@ -46,6 +46,7 @@ export async function GET() {
       enrollmentPending: Boolean(pendingFactor),
       recoveryCodesRemaining,
       mfaVerifiedAt: session.mfaVerifiedAt?.toISOString() ?? null,
+      hasStores: session.user.stores.length > 0,
       requestId,
     },
     { headers: { "Cache-Control": "no-store" } },

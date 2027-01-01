@@ -12,7 +12,7 @@ type RequestError = {
     code?: string;
   };
 };
-type LoginResponse = RequestError & { mfaRequired?: boolean };
+type LoginResponse = RequestError;
 
 type DemoRole = "super_admin" | "shop_owner" | "customer" | "staff";
 const demoRoleLabels: Record<DemoRole, MessageKey> = {
@@ -70,7 +70,7 @@ export function LoginForm({
         return;
       }
 
-      router.push("/");
+      router.push("/products");
       router.refresh();
     } catch {
       setError(t("networkRequestFailed"));
@@ -98,7 +98,7 @@ export function LoginForm({
         return;
       }
 
-      router.push(result.mfaRequired ? "/settings/security" : "/onboarding");
+      router.push("/settings/security");
       router.refresh();
     } catch {
       setError(t("networkRequestFailed"));

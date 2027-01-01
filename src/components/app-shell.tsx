@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { Icon, type IconName } from "@/components/icon";
 import type { MessageKey } from "@/i18n/messages";
@@ -88,10 +88,85 @@ function LanguageSwitcher() {
 
 export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
   const pathname = usePathname();
+  const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [account, setAccount] = useState<
+    | { status: "checking" | "anonymous" | "error" }
+    | { status: "authenticated"; email: string }
+  >({ status: "checking" });
+  const [signingOut, setSigningOut] = useState(false);
+  const [accountError, setAccountError] = useState("");
   const { t } = useLocale();
   const primaryNavigation = navigation.slice(0, 3);
   const moreNavigation = navigation.slice(3);
+
+  useEffect(() => {
+    if (pathname === "/") {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadAccount() {
+      try {
+        const response = await fetch("/api/v1/me", {
+          cache: "no-store",
+          credentials: "same-origin",
+          signal: controller.signal,
+        });
+
+        if (response.status === 401) {
+          setAccount({ status: "anonymous" });
+          return;
+        }
+        if (!response.ok) {
+          throw new Error("Could not load the current account.");
+        }
+
+        const result = (await response.json()) as {
+          user?: { email?: unknown };
+        };
+        if (typeof result.user?.email !== "string") {
+          throw new Error("The current account response is invalid.");
+        }
+        setAccount({ status: "authenticated", email: result.user.email });
+      } catch {
+        if (!controller.signal.aborted) {
+          setAccount({ status: "error" });
+        }
+      }
+    }
+
+    void loadAccount();
+    return () => controller.abort();
+  }, [pathname]);
+
+  async function signOut() {
+    setSigningOut(true);
+    setAccountError("");
+
+    try {
+      const response = await fetch("/api/v1/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      if (!response.ok) {
+        setAccountError(t("logoutFailed"));
+        return;
+      }
+
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      setAccountError(t("logoutFailed"));
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  if (pathname === "/") {
+    return <>{children}</>;
+  }
 
   return (
     <div className="app-frame">
@@ -156,14 +231,42 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
               {t("previewLabel")}
             </span>
             <LanguageSwitcher />
-            <span aria-hidden="true" className="user-avatar">
-              {appName
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part.charAt(0).toUpperCase())
-                .join("") || "S"}
-            </span>
+            <div className="account-actions">
+              {account.status === "authenticated" ? (
+                <>
+                  <span className="account-email" title={account.email}>
+                    {account.email}
+                  </span>
+                  <button
+                    aria-label={t("logout")}
+                    className="account-action-button"
+                    disabled={signingOut}
+                    onClick={() => void signOut()}
+                    type="button"
+                  >
+                    <Icon name="logout" />
+                    <span>{signingOut ? t("loggingOut") : t("logout")}</span>
+                  </button>
+                </>
+              ) : account.status === "anonymous" ? (
+                <Link className="account-login" href="/login">
+                  {t("signInButton")}
+                </Link>
+              ) : account.status === "error" ? (
+                <span className="account-session-error" role="status">
+                  {t("accountStatusUnavailable")}
+                </span>
+              ) : (
+                <span aria-hidden="true" className="user-avatar">
+                  {appName.trim().charAt(0).toUpperCase() || "S"}
+                </span>
+              )}
+              {accountError ? (
+                <span className="account-session-error" role="alert">
+                  {accountError}
+                </span>
+              ) : null}
+            </div>
           </div>
         </header>
 

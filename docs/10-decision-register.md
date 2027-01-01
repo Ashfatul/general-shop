@@ -5,7 +5,7 @@ This register is the source of truth for product and implementation choices. Dec
 ## D-001 — Each store is a separately billed tenant
 
 - **Status:** Accepted
-- **Decision:** One hosted application serves multiple store tenants. A user may own or join multiple stores; each store has its own approval, subscription, invoice/payment records, public landing page, domain, and service status. Branches/locations are separate inventory subdivisions within a store. Start as a modular monolith.
+- **Decision:** One hosted application serves multiple store tenants. Owners may own multiple stores, staff belong to one store, and customer identities may join multiple stores; each store has its own approval, subscription, invoice/payment records, public landing page, domain, and service status. Branches/locations are separate inventory subdivisions within a store. Start as a modular monolith.
 - **Reason:** Owners manage their own stores while the platform retains a clear tenant and billing boundary.
 - **Consequence:** Every query and domain mapping is store-scoped; platform status administration is separate from store business access.
 
@@ -119,7 +119,7 @@ This register is the source of truth for product and implementation choices. Dec
 - **Status:** Accepted
 - **Decision:** Every active store gets an owner-managed structured landing page on a unique platform subdomain. MVP allows one optional custom domain per store after server-side DNS ownership verification and TLS readiness. Arbitrary scripts, CSS, executable embeds, and unsanitized HTML are prohibited.
 - **Reason:** Gives each store control of its identity while limiting cross-tenant routing and content-injection risk.
-- **Consequence:** Custom-domain onboarding stays disabled until hosting supports secure automated validation and certificate provisioning; platform subdomain remains fallback.
+- **Consequence:** Owner registration and TXT ownership verification are available, but a custom domain does not serve a storefront until hosting/ingress has routed it and TLS readiness is recorded. The platform subdomain remains the fallback.
 
 ## D-018 — Phone verification policy for phone-dependent workflows
 
@@ -127,6 +127,20 @@ This register is the source of truth for product and implementation choices. Dec
 - **Decision:** Phone is optional secondary account contact data. Where a feature (such as online order submission) requires proof of phone ownership, verify a supported Bangladesh number with a random six-digit code, five-minute lifetime, five attempts, 60-second resend cooldown, and no more than three issues per phone per hour. Phone verification does not create or authenticate a primary account session.
 - **Reason:** Order contact verification is separate from account identity and should not make a phone number the login credential.
 - **Consequence:** Only the explicit development adapter may return the fresh code in its HTTP response. Production phone verification remains gated on an approved SMS provider and abuse controls; account signup/recovery uses verified email under D-004.
+
+## D-019 — Platform root and store hostnames
+
+- **Status:** Accepted
+- **Decision:** The platform root host at `/` is the global homepage with system information and a paginated store directory. Every store requires a unique platform subdomain, checked live during onboarding and enforced again on the server/database. That subdomain serves the store's public profile and published products. Owners may add an optional custom domain; after DNS ownership and TLS verification, it resolves to the same store as the platform subdomain.
+- **Reason:** The system homepage, tenant storefront, and tenant-specific hostnames have distinct roles and must not be conflated.
+- **Consequence:** Host-based resolution must select exactly one tenant and must not expose private or unpublished data. Root-directory pagination and platform-subdomain routing are implemented; custom-domain ownership checks are implemented, while provider-based DNS routing and TLS activation remain launch gates.
+
+## D-020 — Owner-only registration and store-scoped account types
+
+- **Status:** Accepted for future implementation
+- **Decision:** Public registration is only for shop owners and starts first-store onboarding. Owners provision staff and customer accounts with unique temporary credentials that must be changed before normal or sensitive access. Staff belong to exactly one store; customer identities can join multiple stores and switch active store to view only their own store-scoped information and orders. There is no public customer/staff registration.
+- **Reason:** Store owners control staff/customer creation while customers retain one login identity across stores; single-store staff access and pre-use credential changes reduce cross-tenant exposure and default-password risk.
+- **Consequence:** The current generic `/register` and separate `/onboarding` flows do not satisfy this decision. Future work requires credential-change enforcement, staff/customer account provisioning, a global customer identity with per-store membership/profile links, tenant-scoped store switching, and authorization tests. “Customer subscribe” means joining a store as a customer, not paying the store's SaaS subscription.
 
 ## Open production gates (not undocumented assumptions)
 
@@ -139,7 +153,7 @@ These are intentionally unresolved operational selections, not product behavior:
 5. Validate applicable tax configuration guidance and receipt requirements for the target business segments.
 6. Define support hours, escalation ownership, and pilot shop onboarding process.
 7. Configure at least one approved BDT plan, billing interval, exact price, invoice terms, and payment instructions; no price is presumed.
-8. Select DNS/TLS hosting support for custom domains, or disable custom-domain signup.
+8. Select and configure DNS/TLS hosting support for custom domains before activating verified custom domains in production.
 9. Provision the first platform administrator through controlled bootstrap, require TOTP, and test account/2FA recovery and store suspension appeals.
 
 Each gate must have an owner and recorded completion before public production. Until then, development and staging use sandbox adapters and synthetic data.

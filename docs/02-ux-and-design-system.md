@@ -24,12 +24,14 @@ On phones, primary navigation is a bottom bar with Home, Sell, Orders, and More;
 
 ### Store-owner SaaS workspace
 - **Onboarding:** email-based account security, create store, profile, review, plan/payment, publish readiness.
-- **My stores:** store switcher with each store's approval, subscription, domain, and service status.
+- **My stores:** owner store switcher with each store's approval, subscription, domain, and service status. Staff see only their single store.
 - **Storefront:** profile editor, preview/publish, platform URL, custom-domain verification.
 - **Billing:** plan comparison, invoice/payment instructions, payment submission, history, cancellation.
 - **Security:** password change/reset, TOTP status/setup, recovery codes, active sessions, verified email, and optional phone verification.
 
-The owner can switch only among stores where they have a current membership. Store-specific settings and active-store context remain visible.
+Owners can switch only among stores they own. A customer may switch among stores they have joined to view that store's public information and their own orders there. Staff have no store switcher because their account belongs to one store. Store-specific context remains visible, and every switch is reauthorized server-side.
+
+Owners create staff/customer accounts from their store workspace. The initial credential is shown once and is visibly marked temporary; after first sign-in, the user must change it before any workspace or sensitive operation is available.
 
 When assigning or editing a role, the owner may select only users below the owner in the active shop's authority hierarchy. The UI must not offer the owner, an equal/higher-authority user, or users from another shop as editable targets. Checkbox state is a configuration aid, not an authorization signal; the server checks every action independently.
 
@@ -57,7 +59,7 @@ The console uses a separate route group and navigation shell. Super-admin and bi
 4. Configure structured public profile and add/import products or continue with an empty catalog.
 5. Select an available plan and review its exact billing terms and invoice instructions.
 6. Submit the store for review and track review/payment status; allow owner to continue safe setup while pending.
-7. After approval and verified payment, preview and publish the storefront, then invite staff.
+7. After approval and verified payment, preview and publish the storefront; provision staff and customers with temporary credentials that require a password change.
 
 Users may skip nonessential setup. Required steps are labeled and explain why they are required. No fabricated sample business data is inserted. POS and public ordering remain locked until store approval and subscription activation.
 

@@ -9,10 +9,14 @@ General Shop is a multi-tenant SaaS. Each store is an isolated tenant for catalo
 Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P2** is post-MVP.
 
 ### 2.1 Access and shop setup
-- **P0:** Owner signs up and signs in with a unique, verified email address and password. Email is the primary account identifier; phone is optional secondary contact information and is never used as the account login identifier.
-- **P0:** A user may own or belong to multiple store tenants; each store has its own membership, approval, subscription, and status.
+- **P0:** Public registration is for shop owners only and starts the owner's first-shop onboarding. It creates the owner account, verifies the email, completes required security setup, and guides the owner into creating the first store; it does not expose customer or staff self-registration. Existing owners can create additional stores from their authenticated workspace.
+- **P0:** Email is the primary account identifier; phone is optional secondary contact information and is never used as the account login identifier.
+- **P0:** An owner may own multiple stores. A staff account belongs to exactly one store. A customer account can be associated with multiple stores without duplicating the customer's global login identity.
+- **P0:** The store owner can create staff and customer accounts for that store, assign staff a shop-scoped role, and provision each new account with a unique, high-entropy temporary password (never one shared default password). The account holder must replace it with a personal password before entering the normal workspace or performing any sensitive operation; until then, only password setup/change, recovery, and sign-out are allowed.
+- **P0:** A customer initially created by a store can later join/subscribe to additional stores from their signed-in customer account. “Subscribe to a store” means a customer-store association, not the store's paid SaaS subscription.
+- **P0:** A signed-in customer can switch the active store to view that store's public information and their own orders there. Store switching changes the customer context only; every order and customer query remains scoped to the selected store and the customer's membership.
 - **P0:** Owner configures name, address, phone, logo, language, timezone, currency, business hours, receipt footer, and order policy.
-- **P0:** Owner invites staff by email and assigns a shop-scoped role; invite expiry and revocation are visible.
+- **P0:** Owner provisions staff for their single store and assigns a shop-scoped role. Staff cannot join or switch to another store; provisioning credentials are temporary and require change before sensitive actions.
 - **P0:** Store owners and platform administrators must enroll TOTP 2FA; staff 2FA can be required by the owner for sensitive roles.
 - **P0:** One-time recovery codes are shown once, stored hashed, revocable/rotatable, and never emailed or logged.
 - **P0:** Sign-in, sign-out, password reset/change, email change, phone change, TOTP setup/disable/recovery, session revocation, and verification have explicit success/error states.
@@ -23,7 +27,11 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 - **P1:** Onboarding includes a guided sample-data-free checklist and import template.
 
 ### 2.2 SaaS store lifecycle and platform administration
+- **P0:** The platform root host at `/` is the system homepage, not a tenant storefront. It shows platform information and a paginated, system-wide store directory using only public store information.
 - **P0:** An authenticated owner can create a store tenant and submit it for review without platform staff creating the tenant on their behalf.
+- **P0:** Every store has a required unique platform subdomain. The owner sees live availability feedback while entering it, and the server/database enforce uniqueness again when saving.
+- **P0:** A store subdomain resolves to that store's own public storefront and published product list; host resolution, not a client-supplied shop ID, selects the tenant.
+- **P0:** Store owners can add an optional custom domain for their own store. After DNS ownership and TLS checks, both the custom domain and platform subdomain resolve to the same tenant.
 - **P0:** Each store has separate review status (`draft`, `submitted`, `in_review`, `changes_requested`, `approved`, `rejected`), subscription status, and service status.
 - **P0:** Owner can see status, required next action, review reason, current plan, invoice/payment status, public-domain status, and locked/unlocked capabilities.
 - **P0:** Platform administrators use a separate console and separate permission namespace to search/filter stores and inspect administrative metadata.
@@ -123,6 +131,8 @@ Priority: **P0** is required for MVP; **P1** is required for a useful pilot; **P
 
 ### 2.11 Owner-managed landing page and custom domain
 - **P0:** Every approved, active store has a structured public landing page on a unique platform subdomain.
+- **P0:** The required platform subdomain is assigned during onboarding and checked for availability in real time; a final database uniqueness constraint handles concurrent submissions.
+- **P0:** The store's platform subdomain and verified custom domain show only that store's public profile and published products.
 - **P0:** Owner can edit store name/story, logo/banner, contact/address, hours, approved social links, catalog visibility/order, policies, and basic share metadata.
 - **P0:** Owner can preview draft changes and publish/unpublish; publication state and last-published time are visible.
 - **P0:** MVP does not allow arbitrary JavaScript, CSS, executable embeds, or unsanitized HTML.

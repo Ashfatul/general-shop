@@ -9,7 +9,7 @@
 - Quantities: fixed-precision decimal with a defined unit and scale; reject unsupported precision.
 - Soft archive with `archived_at` for mutable master data. Posted financial/stock records are immutable.
 - Use foreign keys, unique constraints, check constraints, and indexes for invariants, not application checks alone.
-- A **shop** is one customer-visible **store tenant**. One user may own or join several shops; billing, approval, storefront, domains, and business data remain per shop.
+- A **shop** is one customer-visible **store tenant**. An owner may own several shops, staff belong to one shop, and a customer identity may join several shops; billing, approval, storefront, domains, and business data remain per shop.
 
 ## 2. Entity map
 
@@ -43,7 +43,7 @@ User/Shop/Record --< AuditEvent
 - **RecoveryCode:** user, one-way hash, consumed timestamp; issue once, display once, rotate by invalidating prior set.
 - **PasswordResetChallenge:** user, hashed single-use token, expiry, attempt/consumed time; deliver only to the account's verified email and rate-limit separately.
 - **Shop:** `id`, created-by user, name, unique platform slug, currency, timezone, default locale, validated settings, `review_status`, `service_status`, and timestamps.
-- **Membership:** `shop_id`, `user_id`, role reference, status, invited/accepted timestamps; unique active membership per pair.
+- **Membership:** `shop_id`, `user_id`, role reference, status, invited/accepted timestamps; unique active membership per pair. Future policy also limits staff accounts to one store while allowing customer identities to link to multiple store-scoped profiles.
 - **Role / Permission:** super-admin-managed global permission catalog and platform role grants, plus shop-scoped roles whose permission-key assignments are configurable by that shop's owner. Permission keys are stable identifiers, not labels. Owner role management is limited to strictly subordinate users in that shop; a shop role cannot modify global definitions or another shop. Default shop templates are listed in the [SaaS role matrix](./11-saas-platform.md#store-roles).
 - **Location:** `shop_id`, name, address, type, status. MVP may expose one default location but must not assume a location-less inventory model.
 - **PlatformRoleGrant:** user, platform role (`super_admin`, `billing_admin`, `support_operator`), granted/revoked by, reason, timestamps. This is separate from shop membership.
@@ -92,6 +92,12 @@ The initial POS slice stores sale/line/tender snapshots and shop-sequenced recei
 - **Supplier:** shop, name, contacts, address, notes, status.
 - **PurchaseOrder:** shop, location, supplier, status, expected date, currency, totals, actor.
 - **PurchaseLine:** product/variant, ordered/received quantities, unit cost, lot/expiry details.
+
+### Future customer/staff identity model (not implemented)
+- Keep the customer login identity separate from each store's customer profile. One customer account may link to multiple store-scoped profiles/memberships; store-specific consent, notes, and orders remain isolated.
+- Staff membership is restricted to one store per staff account, while an owner may manage multiple stores. Enforce this in server authorization and database constraints, not only in the store switcher.
+- Owner-created staff/customer accounts need a credential state such as `must_change_password` and a temporary-credential lifecycle. Until the account holder sets a new password, authorize only password setup/change, recovery, and sign-out; block workspace access and sensitive operations.
+- These requirements need a migration and end-to-end authorization tests before implementation. The existing `Customer` model is shop-scoped and does not yet provide shared customer login, cross-store enrollment, or active-store switching.
 
 ### Support and traceability
 - **AuditEvent:** shop, actor, action, resource type/id, timestamp, request/correlation ID, reason, redacted before/after summary. No password, OTP, session token, recovery code, TOTP secret, or full payment credential.

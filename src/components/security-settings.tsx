@@ -11,6 +11,7 @@ type SecurityStatus = {
   enrollmentPending: boolean;
   recoveryCodesRemaining: number;
   mfaVerifiedAt: string | null;
+  hasStores: boolean;
 };
 
 type ApiResponse = {
@@ -244,8 +245,13 @@ export function SecuritySettings({
                 <p>
                   {t("totpRecoveryRemaining")}: {status.recoveryCodesRemaining}
                 </p>
-                <Link className="primary-link" href="/onboarding">
-                  {t("totpContinueOnboarding")}
+                <Link
+                  className="primary-link"
+                  href={status.hasStores ? "/products" : "/onboarding"}
+                >
+                  {status.hasStores
+                    ? t("totpContinueWorkspace")
+                    : t("totpContinueOnboarding")}
                 </Link>
               </div>
             )}

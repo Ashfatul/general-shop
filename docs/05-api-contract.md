@@ -51,7 +51,7 @@ Messages are localized where supported; clients branch on code, not message. Nev
 - `GET /api/v1/health/ready` — checks PostgreSQL availability; returns `503` without disclosing connection details when the dependency is unavailable.
 
 ### Session and membership
-- `POST /auth/signup` — create account with email/password and initiate email verification.
+- `POST /auth/signup` — target: create a shop-owner account with email/password and initiate email verification; public customer/staff account creation is not supported. The current implementation is still generic and does not enforce this role restriction.
 - `POST /auth/verify-email` — validate the primary email's one-time challenge.
 - `POST /auth/verify-phone` — validate optional secondary phone ownership where required by a feature.
 - `POST /auth/login`, `POST /auth/logout`, `POST /auth/password/forgot`, `POST /auth/password/reset`, `POST /auth/password/change`, `POST /auth/email/change`, `POST /auth/phone/change`.
@@ -60,7 +60,7 @@ Messages are localized where supported; clients branch on code, not message. Nev
 - `POST /stores` — create a new store tenant for the authenticated owner.
 - `GET /stores/{storeId}/onboarding`, `PATCH /stores/{storeId}/onboarding`, `POST /stores/{storeId}/submit-for-review`.
 - `GET /me/stores/{storeId}/billing`, `GET /me/stores/{storeId}/invoices`, `POST /me/stores/{storeId}/payment-submissions`.
-- `GET/PATCH /shops/{shopId}/members`, `POST /shops/{shopId}/invites`, `PATCH /shops/{shopId}/members/{memberId}`.
+- Owner-managed staff/customer account provisioning with temporary credentials, forced password change, one-store staff membership, multi-store customer association, and customer store switching are required by D-020. Exact endpoint shapes remain to be designed; the existing member/role APIs do not implement this flow.
 
 ### Shop, settings, and roles
 - `GET/PATCH /shops/{shopId}`.

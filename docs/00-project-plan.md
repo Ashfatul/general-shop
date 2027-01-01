@@ -6,7 +6,7 @@
 
 ## 1. Product statement
 
-General Shop is a mobile-first, multi-tenant SaaS for small retailers in Bangladesh. A user registers, creates and manages one or more store tenants, and controls each store's operations and public landing page. Platform administrators review stores, manage plans and billing records, and monitor each store's service status. Store customers browse and order through the store's own public page.
+General Shop is a mobile-first, multi-tenant SaaS for small retailers in Bangladesh. A shop owner registers and creates/manages one or more store tenants. Owners provision staff for one store and create customer accounts that can be associated with multiple stores. Platform administrators review stores, manage plans and billing records, and monitor each store's service status. Store customers browse and order through the store's own public page.
 
 The product must remain usable for a shop owner who uses only a phone. Desktop layouts are supported, but no essential workflow may require a desktop, mouse, or keyboard.
 
@@ -129,7 +129,8 @@ Feature ordering and exit criteria are in the [roadmap](09-roadmap.md).
 ## 8. Success and release criteria
 
 MVP is ready for a controlled pilot only when:
-- Owner can register and sign in using a verified email address, set a password, enroll mandatory TOTP, complete onboarding, create a store, and invite scoped staff by email.
+- Owner can register and sign in using a verified email address, set a password, enroll mandatory TOTP, and complete first-store onboarding.
+- Owner can provision one-store staff and customer accounts with unique temporary passwords; accounts must change them before sensitive access. Customer accounts can join multiple stores and switch store context without exposing another store's orders.
 - A platform administrator can approve/reject/suspend stores and see their review, subscription, payment, domain, and service status.
 - A store cannot publish its storefront or use live POS until approved and subscription-active; the owner can still complete onboarding while pending.
 - Store owners can update their structured landing-page profile; custom domains remain inactive until ownership verification and HTTPS provisioning succeed.

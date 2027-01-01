@@ -6,6 +6,8 @@ import {
   ShopServiceStatus,
   StoreStatusMachine,
 } from "@/generated/prisma/client";
+import { normalizeBangladeshMobile } from "@/server/auth/bangladesh-phone";
+import { isAvailableStoreSlugFormat } from "@/server/storefront/slug";
 import { hasSameOrigin } from "@/server/auth/csrf";
 import { getCurrentSession } from "@/server/auth/session";
 import { getPrismaClient } from "@/server/db/client";
@@ -13,16 +15,30 @@ import { createDefaultShopRoles } from "@/server/tenancy/default-shop-roles";
 
 export const dynamic = "force-dynamic";
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
 type StoreInput = {
   name: string;
   slug: string;
+  businessType: string;
+  contactPhone: string | null;
+  address: string;
+  timezone: string;
   defaultLocale: "bn" | "en";
 };
 
 function isAllowedLocale(value: unknown): value is StoreInput["defaultLocale"] {
   return value === "bn" || value === "en";
+}
+
+function isValidTimezone(value: string) {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return false;
+    }
+    throw error;
+  }
 }
 
 function errorResponse(
@@ -48,7 +64,15 @@ function parseStoreInput(value: unknown):
   }
 
   const body = value as Record<string, unknown>;
-  const allowedFields = new Set(["name", "slug", "defaultLocale"]);
+  const allowedFields = new Set([
+    "name",
+    "slug",
+    "businessType",
+    "contactPhone",
+    "address",
+    "timezone",
+    "defaultLocale",
+  ]);
   const fieldErrors: { field: string; message: string }[] = [];
 
   for (const field of Object.keys(body)) {
@@ -59,6 +83,15 @@ function parseStoreInput(value: unknown):
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+  const businessType =
+    typeof body.businessType === "string" ? body.businessType.trim() : "";
+  const rawContactPhone =
+    typeof body.contactPhone === "string" ? body.contactPhone.trim() : "";
+  const contactPhone = rawContactPhone
+    ? normalizeBangladeshMobile(rawContactPhone)
+    : null;
+  const address = typeof body.address === "string" ? body.address.trim() : "";
+  const timezone = typeof body.timezone === "string" ? body.timezone.trim() : "";
   const defaultLocale =
     body.defaultLocale === undefined ? "bn" : body.defaultLocale;
   const validDefaultLocale = isAllowedLocale(defaultLocale)
@@ -72,16 +105,47 @@ function parseStoreInput(value: unknown):
     });
   }
 
+  if (businessType.length < 2 || businessType.length > 80) {
+    fieldErrors.push({
+      field: "businessType",
+      message: "Business type must be between 2 and 80 characters.",
+    });
+  }
+
+  if (body.contactPhone !== undefined && typeof body.contactPhone !== "string") {
+    fieldErrors.push({
+      field: "contactPhone",
+      message: "Enter a valid Bangladesh mobile number.",
+    });
+  } else if (rawContactPhone && !contactPhone) {
+    fieldErrors.push({
+      field: "contactPhone",
+      message: "Enter a valid Bangladesh mobile number.",
+    });
+  }
+
+  if (address.length < 5 || address.length > 300) {
+    fieldErrors.push({
+      field: "address",
+      message: "Address must be between 5 and 300 characters.",
+    });
+  }
+
+  if (timezone.length > 64 || !isValidTimezone(timezone)) {
+    fieldErrors.push({
+      field: "timezone",
+      message: "Enter a valid time zone, such as Asia/Dhaka.",
+    });
+  }
+
   if (
-    slug.length < 3 ||
-    slug.length > 40 ||
-    !SLUG_PATTERN.test(slug) ||
+    !isAvailableStoreSlugFormat(slug) ||
     slug !== slug.toLowerCase()
   ) {
     fieldErrors.push({
       field: "slug",
       message:
-        "Store link must be 3–40 lowercase letters or numbers, separated by single hyphens.",
+        "Choose a unique, non-reserved subdomain using 3–40 lowercase letters or numbers and single hyphens.",
     });
   }
 
@@ -100,9 +164,72 @@ function parseStoreInput(value: unknown):
     input: {
       name,
       slug,
+      businessType,
+      contactPhone,
+      address,
+      timezone,
       defaultLocale: validDefaultLocale,
     },
   };
+}
+
+export async function GET() {
+  const requestId = randomUUID();
+  const session = await getCurrentSession();
+  if (!session) {
+    return errorResponse(
+      401,
+      "UNAUTHENTICATED",
+      "Sign in to view your stores.",
+      requestId,
+    );
+  }
+
+  const stores = await getPrismaClient().shop.findMany({
+    where: {
+      memberships: {
+        some: {
+          userId: session.user.id,
+          status: MembershipStatus.ACTIVE,
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      businessType: true,
+      contactPhone: true,
+      timezone: true,
+      defaultLocale: true,
+      reviewStatus: true,
+      serviceStatus: true,
+      locations: {
+        where: { isDefault: true },
+        take: 1,
+        select: { address: true },
+      },
+    },
+  });
+
+  return Response.json(
+    {
+      user: {
+        email: session.user.email,
+        hasTotp: session.user.hasTotp,
+      },
+      session: {
+        mfaVerifiedAt: session.mfaVerifiedAt?.toISOString() ?? null,
+      },
+      stores: stores.map(({ locations, ...store }) => ({
+        ...store,
+        address: locations[0]?.address ?? "",
+      })),
+      requestId,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: Request) {
@@ -159,7 +286,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const { name, slug, defaultLocale } = parsed.input;
+  const {
+    name,
+    slug,
+    businessType,
+    contactPhone,
+    address,
+    timezone,
+    defaultLocale,
+  } = parsed.input;
 
   try {
     const store = await getPrismaClient().$transaction(async (transaction) => {
@@ -168,11 +303,22 @@ export async function POST(request: Request) {
           createdById: session.user.id,
           name,
           slug,
+          businessType,
+          contactPhone,
+          timezone,
           defaultLocale,
           reviewStatus: ShopReviewStatus.DRAFT,
           serviceStatus: ShopServiceStatus.SETUP_ONLY,
         },
-        select: { id: true, name: true, slug: true, defaultLocale: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          businessType: true,
+          contactPhone: true,
+          timezone: true,
+          defaultLocale: true,
+        },
       });
 
       const ownerRoleId = await createDefaultShopRoles(transaction, shop.id);
@@ -191,6 +337,7 @@ export async function POST(request: Request) {
         data: {
           shopId: shop.id,
           name: "Main location",
+          address,
           isDefault: true,
         },
       });
@@ -237,7 +384,7 @@ export async function POST(request: Request) {
           resourceId: shop.id,
           reason: "Owner created a private draft store.",
           requestId,
-          metadata: { slug, defaultLocale },
+          metadata: { slug, businessType, timezone, defaultLocale },
         },
       });
 
@@ -248,6 +395,7 @@ export async function POST(request: Request) {
       {
         store: {
           ...store,
+          address,
           reviewStatus: ShopReviewStatus.DRAFT,
           serviceStatus: ShopServiceStatus.SETUP_ONLY,
         },

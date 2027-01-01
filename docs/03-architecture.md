@@ -84,7 +84,7 @@ The exact file layout may follow framework conventions, but these boundaries are
 
 ## 4. Tenancy and authorization boundary
 
-Each store is a tenant and subscription boundary. A user can have memberships in multiple stores, with a different role in each. Every business query is scoped by `shop_id` and, where applicable, `location_id`. The server derives authorized store membership from the authenticated session; it does not trust a client-supplied shop ID as authorization. Repository APIs require tenant scope. PostgreSQL row-level security may be added as defense in depth, but application authorization and tenant-scoped queries remain mandatory and tested.
+Each store is a tenant and subscription boundary. An owner may own multiple stores, staff belong to exactly one store, and a customer account may associate with multiple stores. Store membership and role are distinct from the global user identity. Every business query is scoped by `shop_id` and, where applicable, `location_id`. The server derives authorized store membership from the authenticated session; it does not trust a client-supplied shop ID as authorization. Repository APIs require tenant scope. PostgreSQL row-level security may be added as defense in depth, but application authorization and tenant-scoped queries remain mandatory and tested. The single-store staff constraint and shared customer identity are future requirements in D-020 and are not represented by the current membership implementation yet.
 
 Platform roles and the global permission catalog are a separate authorization namespace and session context managed by super-admin workflows. Platform route handlers must use platform permissions; store roles never imply platform authority. Platform admins can read administrative status metadata but not store sales, inventory, customer records, or evidence by default. Support access is a separate, time-limited, reasoned grant.
 
@@ -140,9 +140,13 @@ All stock allocation happens in the database transaction using row-level locking
 
 ## 9. Storefront domains and request routing
 
-The public hostname resolver normalizes the host, resolves exactly one active domain mapping, and only then loads the corresponding active store. Platform-provided subdomains are the fallback. Custom domains require server-verified DNS ownership and provider-confirmed TLS readiness. Draft/disabled domains, unknown hosts, unpaid/suspended tenants, and duplicate mappings serve no tenant content. Domain ownership challenges and certificate state are never trusted from browser input.
+The platform root host at `/` is the global system homepage, never a tenant storefront. It displays platform information and a paginated system-wide store directory using only public store fields; private tenant records and unpublished business details are not exposed.
 
-DNS and certificate operations are provider adapters. Production signup for custom domains remains disabled until the selected hosting provider supports safe verification, certificate automation, and domain removal.
+Every store requires a unique platform subdomain assigned during onboarding. The UI checks availability as the owner enters the subdomain, but the server and database unique constraint remain authoritative for races and duplicate submissions. A request to `{store-slug}.{platform-domain}` resolves to exactly that store and serves its public profile and published product list.
+
+For all store hosts, the public hostname resolver normalizes the host, resolves exactly one active domain mapping, and only then loads the corresponding active store. A verified custom domain resolves to the same tenant as its platform subdomain only after an operator/provider has recorded TLS readiness. Draft/disabled domains, unknown hosts, unpaid/suspended tenants, and duplicate mappings serve no tenant content. Domain ownership challenges and certificate state are never trusted from browser input.
+
+Owners can register one custom hostname and verify control with a server-checked TXT challenge. Registration and ownership verification do not activate storefront routing. The selected hosting/ingress provider must route the hostname and provision TLS before the domain can be marked active; that provider integration and automated removal remain production gates.
 
 ## 10. API and generated contracts
 

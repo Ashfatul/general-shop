@@ -1,6 +1,6 @@
 # SaaS Platform Requirements
 
-This document defines the commercial and platform-administration layer around the shop application. A **store** is the tenant boundary. A user account can own or be invited to more than one store; each store has its own approval, storefront, subscription, and service status.
+This document defines the commercial and platform-administration layer around the shop application. A **store** is the tenant boundary. An owner may own multiple stores, staff belong to one store only, and a customer account may associate with multiple stores. Each store has its own approval, storefront, subscription, and service status.
 
 ## 1. Platform roles and authority
 
@@ -28,6 +28,14 @@ These are initial least-privilege templates, not implicit platform roles. The su
 Platform roles are separate from store roles and are not ordinary store permissions. Global permission definitions and platform roles are managed by super-admin authority. Public signup cannot create a platform user. Initial platform-admin provisioning uses a protected deployment/bootstrap procedure. Every privileged action is audited.
 
 Super administrators can review a store's status and administrative metadata across tenants. Reading business records or entering a store's working area requires a separate, time-limited support-access grant with a reason, explicit scope, and audit event. No silent impersonation.
+
+## 1.1 Registration and store-account provisioning (target behavior)
+
+- Public `/register` is exclusively for a new shop owner and leads directly into the first-store onboarding flow. There is no public customer or staff registration path. Existing owners sign in before creating additional stores.
+- After the owner verifies their email and completes required account security, onboarding creates the owner account's first store and required platform subdomain as part of the same guided flow; the store remains private/setup-only until its review, subscription, and publication gates pass.
+- A store owner creates staff and customer accounts for that store. Each provisioned account receives a unique, high-entropy temporary password shown only at creation (not a shared/default password reused across accounts). The account holder must change it before entering the normal workspace or performing any sensitive operation. A temporary-credential account is restricted to password setup/change, recovery, and sign-out until then.
+- A staff identity has exactly one store membership and cannot switch to another store. A customer identity is global: the first store creates its store-specific customer profile, and the customer can later join/subscribe to another store without creating another login account.
+- “Customer subscribes to a store” means opting into a customer-store association, not purchasing the store owner's SaaS plan. A signed-in customer can switch active store to view only their own store-scoped profile and orders for that store. Store selection never substitutes for server-side membership and tenant authorization.
 
 ## 2. Store lifecycle
 
@@ -58,13 +66,21 @@ The service gate is deterministic:
 
 Do not silently delete data or invent a grace period. A grace-period policy can be added only through a recorded decision and must be displayed to owners.
 
+## 2. Platform home and store URLs
+
+- The platform root host at `/` is the global system homepage, not a store's storefront. It shows system information and a paginated, system-wide store directory using public store information only.
+- Every store must receive a unique platform subdomain during onboarding. The owner gets live availability feedback while entering it; server validation and a database uniqueness constraint are authoritative at save time.
+- `{store-slug}.{platform-domain}` resolves to that store's public storefront, including its public profile and published products. Hostname resolution selects the tenant; requests never choose a tenant through a client-supplied shop ID.
+- A store owner may add an optional custom domain for that store. After server-side DNS ownership verification and TLS readiness, the custom domain and the required platform subdomain resolve to the same store.
+- Root-directory pagination does not expose private tenant records, unpublished business details, customer data, staff data, or internal inventory/financial information. Storefront content remains subject to approval, publication, and service-state rules.
+
 ## 3. Owner onboarding
 
 ### Required sequence
 1. Register with email and password, then verify email. Phone is optional secondary contact data and is not the account identifier.
 2. Enroll TOTP two-factor authentication and safely save one-time recovery codes.
 3. Accept the current terms and privacy notice.
-4. Create a store: display name, owner contact, business type, address, default language, timezone, and a unique platform subdomain slug.
+4. Create a store: display name, owner contact, business type, address, default language, timezone, and a required unique platform subdomain slug with live availability feedback.
 5. Complete structured store profile and onboarding checklist; add products now or later.
 6. Choose one available platform-defined monthly or annual plan for this store.
 7. Review plan price, billing interval, limits, and invoice/payment instructions; submit store for review and/or provide payment evidence.
@@ -125,17 +141,17 @@ The platform subdomain is the canonical fallback. Changing a slug requires uniqu
 
 ## 7. Custom-domain lifecycle
 
-MVP supports at most one custom domain per store, if the selected hosting and TLS platform supports secure automated provisioning.
+MVP supports at most one custom domain per store. The owner can register a hostname and complete DNS ownership verification; verified domains remain inactive until the selected hosting/ingress platform routes the hostname and provisions TLS.
 
-1. Owner enters a normalized hostname and confirms they control it.
-2. System checks that it is not already assigned, reserved, or on a protected/public-suffix denylist.
-3. System creates a cryptographically random DNS ownership challenge and shows the exact TXT record plus the platform-specific routing record.
-4. Server verifies DNS from trusted resolvers; client-submitted claims alone never verify a domain.
-5. Platform provisions TLS and confirms HTTPS readiness before setting domain `active`.
-6. Requests resolve hostname to exactly one active store; unknown, unverified, suspended, expired, or closed domains serve no store data.
-7. Owner can disconnect the domain after re-authentication; platform subdomain remains available if store service is active.
+1. Owner enters a normalized hostname.
+2. System rejects hostnames already assigned, reserved, invalid, or within the platform domain.
+3. System creates a random DNS ownership challenge and displays the TXT record name and value.
+4. Server checks the TXT record from its DNS resolver; client-submitted claims alone never verify a domain.
+5. Hosting/ingress routes the verified hostname and provisions HTTPS before an operator/provider records TLS readiness and sets domain `active`.
+6. Requests resolve hostname to exactly one active store; unknown, unverified, TLS-pending, suspended, expired, or closed domains serve no store data.
+7. Platform subdomain remains available as fallback if the store is eligible to publish.
 
-Domain states: `pending_verification`, `verified`, `provisioning_tls`, `active`, `error`, `disabled`. Every transition is auditable. Never issue TLS or serve private storefront data based only on a user-entered hostname. Provider-specific routing records and domain APIs remain an infrastructure selection gate.
+Domain states: `pending_verification`, `verified`, `provisioning_tls`, `active`, `failed`, `disabled`. Registration and DNS verification are implemented. TLS provisioning, provider-specific routing, custom-domain removal, and the final activation workflow remain infrastructure gates; every implemented state transition is audited.
 
 ## 8. Required owner-visible status page
 

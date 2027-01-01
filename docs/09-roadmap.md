@@ -12,15 +12,15 @@ Current implementation progress is tracked in [Implementation Status](12-impleme
 
 ## Phase 1 — SaaS administration, billing, and store onboarding
 
-**Deliver:** owner self-service multi-store signup/onboarding, review and service state machines, separate platform-admin console, platform roles, BDT plan configuration, per-store invoices/subscriptions, manual payment submission/verification, owner status center, structured landing-page editor, platform subdomains, custom-domain verification and TLS adapter.
+**Deliver:** owner-only public registration with first-store onboarding, owner-provisioned staff/customer accounts with forced temporary-password change, one-store staff membership, multi-store customer identity/enrollment/store switching, review and service state machines, separate platform-admin console, platform roles, BDT plan configuration, per-store invoices/subscriptions, manual payment submission/verification, owner status center, structured landing-page editor, platform subdomains, custom-domain verification and TLS adapter.
 
-**Exit:** owner can create and resume a store; admin can approve/request changes/reject/suspend and see status; verified payment plus approval activates a store; unpaid/expired/suspended gates are server-enforced; custom domain is served only after DNS ownership and TLS readiness; platform admin cannot read store business data without an audited support grant.
+**Exit:** owner-only registration begins first-store onboarding; provisioned staff/customer accounts must change temporary credentials before sensitive access; staff cannot cross stores; customers can join/switch stores while only seeing their own orders per tenant. Admin can approve/request changes/reject/suspend and see status; verified payment plus approval activates a store; unpaid/expired/suspended gates are server-enforced; custom domain is served only after DNS ownership and TLS readiness; platform admin cannot read store business data without an audited support grant.
 
 ## Phase 2 — Catalog and inventory
 
-**Deliver:** shop/location/settings, staff invitations/role templates, categories, products/variants, barcode/SKU search, image handling, CSV import preview/confirm, catalog export.
+**Deliver:** shop/location/settings, staff/customer account provisioning and role templates, categories, products/variants, barcode/SKU search, image handling, CSV import preview/confirm, catalog export.
 
-**Exit:** owner can configure shop, invite scoped staff, create/edit/archive product, import without partial silent changes, and use searchable catalog on phone.
+**Exit:** owner can configure shop, provision single-store staff and customer accounts, create/edit/archive product, import without partial silent changes, and use searchable catalog on phone.
 
 ## Phase 3 — Inventory foundation
 

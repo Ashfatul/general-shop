@@ -20,6 +20,8 @@ Test business invariants at their authoritative boundary. Use deterministic data
 ### Integration tests
 - PostgreSQL constraints, transactions, migrations, tenant-scoped repositories.
 - Multiple stores per owner with independent memberships, subscriptions, invoices, and status.
+- Staff accounts cannot join a second store; a customer identity can join multiple stores and only access its own data/orders in the selected store.
+- Owner-provisioned temporary credentials cannot access the workspace or sensitive operations until changed by the account holder.
 - Platform/store role isolation and metadata-only platform store queries.
 - Super-admin-only global permission/role changes; owner role changes stay within one shop and cannot target equal/higher authority.
 - Store approval, invoice/payment verification, activation gate, expiry-to-read-only, and suspension/reinstatement.
@@ -42,7 +44,7 @@ Test business invariants at their authoritative boundary. Use deterministic data
 - Public catalogue does not expose private fields.
 
 ### End-to-end tests
-- Owner setup and staff invite.
+- Owner-only signup with first-store onboarding; owner-provisioned staff/customer accounts, forced temporary-password change, customer multi-store enrollment, and isolated store switching.
 - Owner email registration/verification, email/password sign-in, password reset/change, optional phone contact, TOTP enrollment, recovery-code use/rotation, and session revocation.
 - Owner onboarding, store submission, admin review/change request/approval, plan selection, payment submission, billing verification, and activation.
 - Admin review/billing console status filtering and denial of store users from platform routes.
