@@ -3207,6 +3207,19 @@ p {
   background: var(--primary-dark);
 }
 
+.system-home-actions .language-button,
+.system-home-actions .account-login,
+.system-home-actions .primary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .mobile-bottom-nav,
 .mobile-more-layer {
   display: none;
