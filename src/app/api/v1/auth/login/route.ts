@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { UserStatus } from "@/generated/prisma/client";
 import { hasSameOrigin } from "@/server/auth/csrf";
-import { normalizeBangladeshMobile } from "@/server/auth/bangladesh-phone";
+import { normalizeEmailAddress } from "@/server/auth/email";
 import { verifyPassword, isValidPassword } from "@/server/auth/password";
 import { issueSession, sessionCookie } from "@/server/auth/session";
 import { getPrismaClient } from "@/server/db/client";
@@ -66,21 +66,21 @@ export async function POST(request: Request) {
 
   const body = payload as Record<string, unknown>;
   const unknownFields = Object.keys(body).filter(
-    (field) => field !== "phone" && field !== "password",
+    (field) => field !== "email" && field !== "password",
   );
-  const phone = normalizeBangladeshMobile(body.phone);
+  const email = normalizeEmailAddress(body.email);
   const password = body.password;
 
   if (
     unknownFields.length > 0 ||
-    !phone ||
+    !email ||
     typeof password !== "string" ||
     !isValidPassword(password)
   ) {
     return errorResponse(
       400,
       "VALIDATION_ERROR",
-      "Enter a valid phone number and password.",
+      "Enter a valid email address and password.",
       requestId,
     );
   }
@@ -89,11 +89,11 @@ export async function POST(request: Request) {
   const now = new Date();
 
   const user = await database.user.findUnique({
-    where: { phone },
+    where: { email },
     select: {
       id: true,
       status: true,
-      phoneVerifiedAt: true,
+      emailVerifiedAt: true,
       credential: true,
     },
   });
@@ -101,14 +101,14 @@ export async function POST(request: Request) {
   if (
     !user ||
     user.status !== UserStatus.ACTIVE ||
-    !user.phoneVerifiedAt ||
+    !user.emailVerifiedAt ||
     !user.credential ||
     user.credential.disabledAt
   ) {
     return errorResponse(
       401,
       "INVALID_CREDENTIALS",
-      "The phone number or password is incorrect.",
+      "The email address or password is incorrect.",
       requestId,
     );
   }
@@ -166,7 +166,7 @@ export async function POST(request: Request) {
     return errorResponse(
       401,
       "INVALID_CREDENTIALS",
-      "The phone number or password is incorrect.",
+      "The email address or password is incorrect.",
       requestId,
     );
   }

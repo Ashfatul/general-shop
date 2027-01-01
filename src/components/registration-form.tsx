@@ -36,6 +36,7 @@ export function RegistrationForm() {
   const router = useRouter();
   const { locale, t } = useLocale();
   const [phase, setPhase] = useState<RegistrationPhase>("details");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
@@ -61,7 +62,7 @@ export function RegistrationForm() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, password, locale }),
+        body: JSON.stringify({ email, phone, password, locale }),
       });
       const result = (await response.json()) as RequestResult & RequestError;
 
@@ -91,11 +92,11 @@ export function RegistrationForm() {
     setBusy(true);
 
     try {
-      const response = await fetch("/api/v1/auth/verify-phone", {
+      const response = await fetch("/api/v1/auth/verify-email", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, code }),
+        body: JSON.stringify({ email, code }),
       });
       const result = (await response.json()) as RequestResult & RequestError;
 
@@ -125,7 +126,7 @@ export function RegistrationForm() {
 
         <p className="eyebrow">{t("accountSetup")}</p>
         <h1 id="registration-title">
-          {phase === "details" ? t("registrationTitle") : t("verifyPhoneTitle")}
+          {          phase === "details" ? t("registrationTitle") : t("verifyEmailTitle")}
         </h1>
         <p className="auth-intro">
           {phase === "details"
@@ -136,16 +137,30 @@ export function RegistrationForm() {
         {phase === "details" ? (
           <form className="auth-form" onSubmit={requestCode}>
             <div className="store-field">
-              <label htmlFor="account-phone">{t("phoneNumberLabel")}</label>
+              <label htmlFor="account-email">{t("emailAddressLabel")}</label>
+              <input
+                autoComplete="email"
+                autoFocus
+                id="account-email"
+                maxLength={254}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                required
+                type="email"
+                value={email}
+              />
+              <span className="field-help">{t("emailPrimaryHelp")}</span>
+            </div>
+
+            <div className="store-field">
+              <label htmlFor="account-phone">{t("phoneNumberOptionalLabel")}</label>
               <input
                 autoComplete="tel"
-                autoFocus
                 id="account-phone"
                 inputMode="tel"
                 maxLength={32}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder="01XXXXXXXXX"
-                required
                 value={phone}
               />
               <span className="field-help">{t("bangladeshPhoneHelp")}</span>
@@ -194,7 +209,7 @@ export function RegistrationForm() {
           </form>
         ) : (
           <form className="auth-form" onSubmit={verifyCode}>
-            <p className="auth-phone-summary">{phone}</p>
+            <p className="auth-phone-summary">{email}</p>
             <div className="store-field">
               <label htmlFor="phone-verification-code">
                 {t("verificationCodeLabel")}
@@ -233,7 +248,7 @@ export function RegistrationForm() {
             )}
 
             <button className="primary-button" disabled={busy} type="submit">
-              {busy ? t("verifyingPhone") : t("verifyPhoneButton")}
+              {busy ? t("verifyingEmail") : t("verifyEmailButton")}
             </button>
             <button
               className="secondary-button"

@@ -6,22 +6,24 @@ import {
 } from "@/generated/prisma/client";
 import { hasSameOrigin } from "@/server/auth/csrf";
 import { normalizeBangladeshMobile } from "@/server/auth/bangladesh-phone";
+import { normalizeEmailAddress } from "@/server/auth/email";
+import {
+  EMAIL_CODE_MAX_ISSUES_PER_HOUR,
+  EMAIL_CODE_RESEND_COOLDOWN_MS,
+  EMAIL_CODE_TTL_MS,
+  isLocalEmailDeliveryEnabled,
+} from "@/server/auth/email-verification-policy";
 import {
   hashPassword,
   isValidPassword,
 } from "@/server/auth/password";
-import {
-  isLocalOtpDeliveryEnabled,
-  PHONE_CODE_TTL_MS,
-  PHONE_CODE_MAX_ISSUES_PER_HOUR,
-  PHONE_CODE_RESEND_COOLDOWN_MS,
-} from "@/server/auth/otp-policy";
 import { getPrismaClient } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
 
 type SignupInput = {
-  phone: string;
+  email: string;
+  phone: string | null;
   password: string;
   locale: "bn" | "en";
 };
@@ -32,16 +34,12 @@ function errorResponse(
   message: string,
   requestId: string,
   fieldErrors: { field: string; message: string }[] = [],
-  retryAfter?: number,
 ) {
   return Response.json(
     { error: { code, message, fieldErrors, requestId } },
     {
       status,
-      headers: {
-        "Cache-Control": "no-store",
-        ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}),
-      },
+      headers: { "Cache-Control": "no-store" },
     },
   );
 }
@@ -57,16 +55,28 @@ function parseSignupInput(value: unknown):
   const fieldErrors: { field: string; message: string }[] = [];
 
   for (const field of Object.keys(body)) {
-    if (!["phone", "password", "locale"].includes(field)) {
+    if (!["email", "phone", "password", "locale"].includes(field)) {
       fieldErrors.push({ field, message: "This field is not supported." });
     }
   }
 
-  const phone = normalizeBangladeshMobile(body.phone);
-  if (!phone) {
+  const email = normalizeEmailAddress(body.email);
+  if (!email) {
+    fieldErrors.push({
+      field: "email",
+      message: "Enter a valid email address.",
+    });
+  }
+
+  const rawPhone =
+    body.phone === undefined || body.phone === null || body.phone === ""
+      ? null
+      : body.phone;
+  const phone = rawPhone === null ? null : normalizeBangladeshMobile(rawPhone);
+  if (rawPhone !== null && !phone) {
     fieldErrors.push({
       field: "phone",
-      message: "Enter a valid Bangladesh mobile number.",
+      message: "Enter a valid Bangladesh mobile number or leave it blank.",
     });
   }
 
@@ -87,66 +97,58 @@ function parseSignupInput(value: unknown):
 
   if (
     fieldErrors.length > 0 ||
-    !phone ||
+    !email ||
+    (rawPhone !== null && !phone) ||
     !isValidPassword(body.password) ||
     (locale !== "bn" && locale !== "en")
   ) {
     return { fieldErrors };
   }
 
-  return { input: { phone, password: body.password, locale } };
+  return {
+    input: {
+      email,
+      phone,
+      password: body.password,
+      locale,
+    },
+  };
 }
 
-async function retryAfterForPhone(
+async function retryAfterForEmail(
   transaction: Prisma.TransactionClient,
   userId: string,
   now: Date,
 ) {
-  const challenges = await transaction.phoneVerificationChallenge.findMany({
+  const challenges = await transaction.emailVerificationChallenge.findMany({
     where: {
       userId,
       createdAt: { gte: new Date(now.getTime() - 60 * 60 * 1000) },
     },
     orderBy: { createdAt: "asc" },
-    take: PHONE_CODE_MAX_ISSUES_PER_HOUR,
+    take: EMAIL_CODE_MAX_ISSUES_PER_HOUR,
     select: { createdAt: true },
   });
 
-  if (challenges.length >= PHONE_CODE_MAX_ISSUES_PER_HOUR) {
-    return Math.max(
-      1,
-      Math.ceil(
-        (challenges[0].createdAt.getTime() + 60 * 60 * 1000 - now.getTime()) /
-          1000,
-      ),
+  if (challenges.length >= EMAIL_CODE_MAX_ISSUES_PER_HOUR) {
+    return (
+      challenges[0].createdAt.getTime() + 60 * 60 * 1000 - now.getTime() > 0
     );
   }
 
   const latestChallenge = challenges.at(-1);
-  if (
+  return Boolean(
     latestChallenge &&
-    now.getTime() - latestChallenge.createdAt.getTime() <
-      PHONE_CODE_RESEND_COOLDOWN_MS
-  ) {
-    return Math.max(
-      1,
-      Math.ceil(
-        (latestChallenge.createdAt.getTime() +
-          PHONE_CODE_RESEND_COOLDOWN_MS -
-          now.getTime()) /
-          1000,
-      ),
-    );
-  }
-
-  return null;
+      now.getTime() - latestChallenge.createdAt.getTime() <
+        EMAIL_CODE_RESEND_COOLDOWN_MS,
+  );
 }
 
 function genericSignupResponse(requestId: string, developmentCode?: string) {
   return Response.json(
     {
       message:
-        "If this number can be verified, follow the phone-verification instructions.",
+        "If this email can be verified, follow the email-verification instructions.",
       ...(developmentCode ? { developmentCode } : {}),
       requestId,
     },
@@ -166,11 +168,11 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isLocalOtpDeliveryEnabled()) {
+  if (!isLocalEmailDeliveryEnabled()) {
     return errorResponse(
       503,
       "INTEGRATION_UNAVAILABLE",
-      "Phone verification is unavailable until an approved delivery provider is configured.",
+      "Email verification is unavailable until an approved email provider is configured.",
       requestId,
     );
   }
@@ -198,35 +200,19 @@ export async function POST(request: Request) {
     );
   }
 
-  const { phone, password, locale } = parsed.input;
+  const { email, phone, password, locale } = parsed.input;
   const database = getPrismaClient();
   const currentUser = await database.user.findUnique({
-    where: { phone },
-    select: {
-      id: true,
-      status: true,
-      credential: { select: { userId: true } },
-    },
+    where: { email },
+    select: { id: true, status: true, emailVerifiedAt: true },
   });
 
-  if (currentUser && currentUser.status !== UserStatus.PENDING_PHONE_VERIFICATION) {
+  if (
+    currentUser &&
+    (currentUser.status !== UserStatus.PENDING_EMAIL_VERIFICATION ||
+      currentUser.emailVerifiedAt)
+  ) {
     return genericSignupResponse(requestId);
-  }
-
-  if (currentUser) {
-    const retryAfter = await database.$transaction((transaction) =>
-      retryAfterForPhone(transaction, currentUser.id, new Date()),
-    );
-    if (retryAfter !== null) {
-      return errorResponse(
-        429,
-        "RATE_LIMITED",
-        "Wait before requesting another verification code.",
-        requestId,
-        [],
-        retryAfter,
-      );
-    }
   }
 
   const passwordHash = await hashPassword(password);
@@ -239,10 +225,11 @@ export async function POST(request: Request) {
   try {
     const result = await database.$transaction(async (transaction) => {
       let user = await transaction.user.findUnique({
-        where: { phone },
+        where: { email },
         select: {
           id: true,
           status: true,
+          emailVerifiedAt: true,
           credential: { select: { userId: true } },
         },
       });
@@ -252,48 +239,53 @@ export async function POST(request: Request) {
           SELECT "id" FROM "User" WHERE "id" = ${user.id} FOR UPDATE
         `;
         user = await transaction.user.findUnique({
-          where: { phone },
+          where: { email },
           select: {
             id: true,
             status: true,
+            emailVerifiedAt: true,
             credential: { select: { userId: true } },
           },
         });
       }
 
-      if (user && user.status !== UserStatus.PENDING_PHONE_VERIFICATION) {
+      if (
+        user &&
+        (user.status !== UserStatus.PENDING_EMAIL_VERIFICATION ||
+          user.emailVerifiedAt)
+      ) {
         return { kind: "not-eligible" as const };
       }
 
       if (user) {
-        await transaction.phoneVerificationChallenge.deleteMany({
+        await transaction.emailVerificationChallenge.deleteMany({
           where: {
             userId: user.id,
             createdAt: { lt: new Date(now.getTime() - 60 * 60 * 1000) },
           },
         });
 
-        const retryAfter = await retryAfterForPhone(transaction, user.id, now);
-        if (retryAfter !== null) {
-          return { kind: "rate-limited" as const, retryAfter };
+        if (await retryAfterForEmail(transaction, user.id, now)) {
+          return { kind: "rate-limited" as const };
         }
 
-        if (!user.credential && passwordHash) {
+        if (!user.credential) {
           await transaction.credential.create({
             data: { userId: user.id, passwordHash },
           });
         }
 
-        await transaction.phoneVerificationChallenge.updateMany({
+        await transaction.emailVerificationChallenge.updateMany({
           where: { userId: user.id, consumedAt: null },
           data: { consumedAt: now },
         });
       } else {
         user = await transaction.user.create({
           data: {
+            email,
             phone,
             locale,
-            status: UserStatus.PENDING_PHONE_VERIFICATION,
+            status: UserStatus.PENDING_EMAIL_VERIFICATION,
             credential: {
               create: { passwordHash },
             },
@@ -301,32 +293,22 @@ export async function POST(request: Request) {
           select: {
             id: true,
             status: true,
+            emailVerifiedAt: true,
             credential: { select: { userId: true } },
           },
         });
       }
 
-      await transaction.phoneVerificationChallenge.create({
+      await transaction.emailVerificationChallenge.create({
         data: {
           userId: user.id,
           codeHash,
-          expiresAt: new Date(now.getTime() + PHONE_CODE_TTL_MS),
+          expiresAt: new Date(now.getTime() + EMAIL_CODE_TTL_MS),
         },
       });
 
       return { kind: "created" as const };
     });
-
-    if (result.kind === "rate-limited") {
-      return errorResponse(
-        429,
-        "RATE_LIMITED",
-        "Wait before requesting another verification code.",
-        requestId,
-        [],
-        result.retryAfter,
-      );
-    }
 
     return genericSignupResponse(
       requestId,

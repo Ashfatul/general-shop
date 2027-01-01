@@ -134,6 +134,7 @@ async function ensureDemoUser(
         email: demoEmails[role],
         status: UserStatus.ACTIVE,
         phoneVerifiedAt: new Date(),
+        emailVerifiedAt: new Date(),
       },
       select: { id: true },
     });
@@ -144,6 +145,7 @@ async function ensureDemoUser(
     data: {
       status: UserStatus.ACTIVE,
       phoneVerifiedAt: new Date(),
+      emailVerifiedAt: new Date(),
     },
   });
 

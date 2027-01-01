@@ -42,7 +42,7 @@ export function LoginForm({
 }) {
   const router = useRouter();
   const { t } = useLocale();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -87,7 +87,7 @@ export function LoginForm({
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, password }),
+        body: JSON.stringify({ email, password }),
       });
       const result = (await response.json()) as RequestError;
 
@@ -118,17 +118,17 @@ export function LoginForm({
 
         <form className="auth-form" onSubmit={submit}>
           <div className="store-field">
-            <label htmlFor="login-phone">{t("phoneNumberLabel")}</label>
+            <label htmlFor="login-email">{t("emailAddressLabel")}</label>
             <input
-              autoComplete="tel"
+              autoComplete="email"
               autoFocus
-              id="login-phone"
-              inputMode="tel"
-              maxLength={32}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="01XXXXXXXXX"
+              id="login-email"
+              maxLength={254}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
               required
-              value={phone}
+              type="email"
+              value={email}
             />
           </div>
           <div className="store-field">

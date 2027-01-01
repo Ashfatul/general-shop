@@ -30,13 +30,13 @@ export async function issueSession(
     where: {
       id: userId,
       status: UserStatus.ACTIVE,
-      phoneVerifiedAt: { not: null },
+      emailVerifiedAt: { not: null },
     },
     select: { id: true },
   });
 
   if (!user) {
-    throw new Error("Only an active, phone-verified account can receive a session.");
+    throw new Error("Only an active, email-verified account can receive a session.");
   }
 
   const token = randomBytes(32).toString("base64url");
@@ -73,6 +73,7 @@ export async function getCurrentSession() {
           email: true,
           locale: true,
           phoneVerifiedAt: true,
+          emailVerifiedAt: true,
           status: true,
           totpFactors: {
             where: { confirmedAt: { not: null }, disabledAt: null },
@@ -103,7 +104,7 @@ export async function getCurrentSession() {
     session.revokedAt ||
     session.expiresAt <= now ||
     session.user.status !== UserStatus.ACTIVE ||
-    !session.user.phoneVerifiedAt
+    !session.user.emailVerifiedAt
   ) {
     return null;
   }
@@ -137,6 +138,7 @@ export async function getCurrentSession() {
       email: session.user.email,
       locale: session.user.locale,
       phoneVerifiedAt: session.user.phoneVerifiedAt,
+      emailVerifiedAt: session.user.emailVerifiedAt,
       hasTotp: session.user.totpFactors.length > 0,
       stores: session.user.memberships.map(({ shop, role }) => ({
         ...shop,

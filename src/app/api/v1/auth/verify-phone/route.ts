@@ -8,15 +8,9 @@ import {
   PHONE_CODE_MAX_ATTEMPTS,
   PHONE_CODE_PATTERN,
 } from "@/server/auth/otp-policy";
-import {
-  issueSession,
-  sessionCookie,
-} from "@/server/auth/session";
 import { getPrismaClient } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
-
-const SESSION_LIFETIME_MS = 12 * 60 * 60 * 1000;
 
 function errorResponse(
   status: number,
@@ -108,7 +102,14 @@ export async function POST(request: Request) {
       expiresAt: { gt: now },
       user: {
         phone,
-        status: UserStatus.PENDING_PHONE_VERIFICATION,
+        phoneVerifiedAt: null,
+        status: {
+          in: [
+            UserStatus.PENDING_PHONE_VERIFICATION,
+            UserStatus.PENDING_EMAIL_VERIFICATION,
+            UserStatus.ACTIVE,
+          ],
+        },
       },
     },
     orderBy: { createdAt: "desc" },
@@ -169,8 +170,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const expiresAt = new Date(Date.now() + SESSION_LIFETIME_MS);
-  const token = await database.$transaction(async (transaction) => {
+  const verified = await database.$transaction(async (transaction) => {
     const consumed = await transaction.phoneVerificationChallenge.updateMany({
       where: {
         id: challenge.id,
@@ -184,19 +184,18 @@ export async function POST(request: Request) {
       return false;
     }
 
-    const activated = await transaction.user.updateMany({
+    const updated = await transaction.user.updateMany({
       where: {
         id: challenge.userId,
-        status: UserStatus.PENDING_PHONE_VERIFICATION,
         phoneVerifiedAt: null,
+        status: { not: UserStatus.DISABLED },
       },
       data: {
-        status: UserStatus.ACTIVE,
         phoneVerifiedAt: now,
       },
     });
 
-    if (activated.count !== 1) {
+    if (updated.count !== 1) {
       return null;
     }
 
@@ -204,10 +203,10 @@ export async function POST(request: Request) {
       where: { userId: challenge.userId },
     });
 
-    return issueSession(challenge.userId, expiresAt, transaction);
+    return true;
   });
 
-  if (!token) {
+  if (!verified) {
     return errorResponse(
       400,
       "INVALID_VERIFICATION_CODE",
@@ -219,10 +218,7 @@ export async function POST(request: Request) {
   return Response.json(
     { verified: true, requestId },
     {
-      headers: {
-        "Cache-Control": "no-store",
-        "Set-Cookie": sessionCookie(token, expiresAt),
-      },
+      headers: { "Cache-Control": "no-store" },
     },
   );
 }

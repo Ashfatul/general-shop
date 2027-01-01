@@ -49,7 +49,7 @@ npm run db:migrate:dev
 npm run dev
 ```
 
-The current development scaffold still uses a local-only phone-verification code; this existing phone-primary flow is not yet compliant with the email-primary account requirement. It is not sent by SMS and is unavailable when `NODE_ENV` is production. The target registration/login/recovery flow must use verified email before release.
+Local registration uses email and password, then verifies email with a six-digit code. Set `EMAIL_VERIFICATION_MODE="local"` for the development-only adapter; it does not send email and returns the code only in local development. Production signup returns `503` until an approved email provider and abuse controls are configured. Phone is optional account contact information and does not sign users in. Password recovery is not implemented yet.
 
 Set `NEXT_PUBLIC_APP_NAME` and `NEXT_PUBLIC_APP_NAME_BN` to change the displayed product name. Set `DEMO_MODE=true` and configure distinct `DEMO_<ROLE>_PHONE` values for each role in `.env` to show the demo-account buttons. They sign in directly without displaying or requiring a password and are disabled in production. The customer demo is a basic signed-in account; customer-specific features are not implemented yet.
 
