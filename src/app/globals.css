@@ -524,6 +524,45 @@ p {
   margin-top: 6px;
 }
 
+.demo-login-section {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+
+.demo-login-section h2 {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.demo-login-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.demo-login-grid .secondary-button {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  white-space: normal;
+}
+
+.demo-login-grid .secondary-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.demo-login-section {
+  border: 1px dashed #b9cfbe;
+  border-radius: 10px;
+  background: #f8fbf8;
+  padding: 12px;
+}
+
 .auth-form .primary-button,
 .auth-form .secondary-button {
   width: 100%;

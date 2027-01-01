@@ -1,6 +1,6 @@
-# General Shop
+# Configurable General Shop application
 
-General Shop is a mobile-first multi-tenant SaaS for small retailers in Bangladesh. Store owners register, create and manage one or more stores, publish each store's own landing page, and optionally connect a custom domain. A separate platform-admin console manages store review, subscriptions, recorded payments, and service status.
+This is a mobile-first multi-tenant SaaS for small retailers in Bangladesh. Store owners register, create and manage one or more stores, publish each store's own landing page, and optionally connect a custom domain. A separate platform-admin console manages store review, subscriptions, recorded payments, and service status.
 
 The product and implementation baseline is defined in [`docs/00-project-plan.md`](docs/00-project-plan.md); detailed requirements live in the other files under [`docs/`](docs/). The initial Next.js application foundation is now in place.
 
@@ -48,6 +48,8 @@ npm run dev
 ```
 
 The example `.env` enables a local-only, randomly generated phone-verification code in the development response. It is not sent by SMS and is unavailable when `NODE_ENV` is production. Do not use this adapter in production; signup stays disabled until an SMS provider is configured.
+
+Set `NEXT_PUBLIC_APP_NAME` and `NEXT_PUBLIC_APP_NAME_BN` to change the displayed product name. Set `DEMO_MODE=true` and configure distinct `DEMO_<ROLE>_PHONE` values for each role in `.env` to show the demo-account buttons. They sign in directly without displaying or requiring a password and are disabled in production. The customer demo is a basic signed-in account; customer-specific features are not implemented yet.
 
 Open [http://localhost:3000](http://localhost:3000). Quality checks:
 

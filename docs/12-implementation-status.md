@@ -64,6 +64,8 @@ This document tracks implementation, not product requirements. A feature is mark
 - Signup and phone verification routes, registration UI, OTP challenge migration, and explicit local-only delivery policy are implemented for development; provider setup, per-IP throttling, and production verification remain before marking the flow done.
 - Local signup/verification integration passed against temporary PostgreSQL 18: invalid phone `400`, cross-origin `403`, signup `202`, resend cooldown `429`, incorrect-code attempt cap `429`, successful verification `200`, one-time challenge deletion, active profile lookup, and 12-hour session issuance. The browser completed registration and reached the required TOTP setup gate.
 - Password-login integration passed against temporary PostgreSQL 18: incorrect credentials returned `401`, valid credentials returned `200` with a 12-hour HttpOnly session, and cross-origin login returned `403`.
+- Demo-mode account login is enabled per environment: role buttons create separate super-admin, shop-owner, customer, and staff identities; production demo login is blocked.
+- Against a clean temporary PostgreSQL 18 database, all four role-only demo logins returned `200`; super admin received only `SUPER_ADMIN`, shop owner only `Owner`, staff only `Cashier`, and customer received no platform/shop grants. Demo users had no active password credential.
 - Production-mode signup and verification both returned `503 INTEGRATION_UNAVAILABLE` with local OTP mode set, returned no code, and created no account.
 - Build tooling ran under Node 22.14 in this environment, below the repository's declared Node `>=22.18.0` requirement. Production support still requires the declared runtime.
 

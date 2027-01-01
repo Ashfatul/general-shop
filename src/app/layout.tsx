@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { LocaleProvider } from "@/components/locale-provider";
+import { appName } from "@/config/app";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  applicationName: "General Shop",
+  applicationName: appName,
   title: {
-    default: "General Shop",
-    template: "%s | General Shop",
+    default: appName,
+    template: `%s | ${appName}`,
   },
   description:
     "A mobile-first shop operations workspace for independent retailers in Bangladesh.",
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "General Shop",
+    title: appName,
   },
 };
 

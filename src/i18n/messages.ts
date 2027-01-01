@@ -1,6 +1,8 @@
+import { appName, appNameBangla } from "@/config/app";
+
 export const messages = {
   en: {
-    brand: "General Shop",
+    brand: appName,
     workspace: "Shop workspace",
     notConfigured: "Not configured",
     language: "Language",
@@ -48,7 +50,7 @@ export const messages = {
       "Business metrics will be shown when real shop records are connected. This preview does not use made-up data.",
     moduleInDevelopment: "This area is planned",
     moduleDescription:
-      "This section is part of the approved General Shop plan. Its data and actions are not available yet.",
+      "This section is part of the approved product plan. Its data and actions are not available yet.",
     storefrontDescription:
       "Owners will manage their public landing page, publish changes, and verify an optional custom domain here.",
     billingDescription:
@@ -134,14 +136,20 @@ export const messages = {
     loginIntro: "Use the password for your verified Bangladesh mobile account.",
     signInButton: "Sign in",
     signingIn: "Signing in…",
-    needAccount: "New to General Shop?",
+    needAccount: "New to this shop platform?",
     loginInvalidCredentials: "The phone number or password is incorrect.",
     loginRateLimited: "Too many login attempts. Wait before trying again.",
     loginCheckFields: "Enter a valid phone number and 12-character-or-longer password.",
     loginRequestFailed: "We could not sign you in. Try again.",
+    demoAccount: "Explore with a demo account",
+    demoSuperAdmin: "Super admin",
+    demoShopOwner: "Shop owner",
+    demoCustomer: "Customer",
+    demoStaff: "Staff",
+    demoLoginFailed: "This demo account could not be opened. Check demo configuration.",
   },
   bn: {
-    brand: "জেনারেল শপ",
+    brand: appNameBangla,
     workspace: "দোকানের ওয়ার্কস্পেস",
     notConfigured: "সেটআপ করা হয়নি",
     language: "ভাষা",
@@ -189,7 +197,7 @@ export const messages = {
       "প্রকৃত দোকানের তথ্য যুক্ত হলে ব্যবসায়িক পরিসংখ্যান এখানে দেখা যাবে। এই প্রিভিউতে বানানো তথ্য নেই।",
     moduleInDevelopment: "এই অংশটি পরিকল্পনায় আছে",
     moduleDescription:
-      "এই বিভাগটি অনুমোদিত General Shop পরিকল্পনার অংশ। এর তথ্য ও কাজ এখনও চালু হয়নি।",
+      "এই বিভাগটি অনুমোদিত পণ্যের পরিকল্পনার অংশ। এর তথ্য ও কাজ এখনও চালু হয়নি।",
     storefrontDescription:
       "এখানে মালিক পাবলিক ল্যান্ডিং পেজ পরিচালনা, পরিবর্তন প্রকাশ এবং ঐচ্ছিক কাস্টম ডোমেইন যাচাই করবেন।",
     billingDescription:
@@ -275,11 +283,17 @@ export const messages = {
     loginIntro: "যাচাইকৃত বাংলাদেশের মোবাইল অ্যাকাউন্টের পাসওয়ার্ড ব্যবহার করুন।",
     signInButton: "সাইন ইন",
     signingIn: "সাইন ইন হচ্ছে…",
-    needAccount: "জেনারেল শপে নতুন?",
+    needAccount: "এই শপ প্ল্যাটফর্মে নতুন?",
     loginInvalidCredentials: "মোবাইল নম্বর বা পাসওয়ার্ডটি ভুল।",
     loginRateLimited: "অনেকবার চেষ্টা হয়েছে। আবার চেষ্টা করার আগে অপেক্ষা করুন।",
     loginCheckFields: "সঠিক মোবাইল নম্বর এবং অন্তত ১২ অক্ষরের পাসওয়ার্ড লিখুন।",
     loginRequestFailed: "আপনাকে সাইন ইন করানো যায়নি। আবার চেষ্টা করুন।",
+    demoAccount: "ডেমো অ্যাকাউন্ট দিয়ে দেখুন",
+    demoSuperAdmin: "সুপার অ্যাডমিন",
+    demoShopOwner: "দোকানের মালিক",
+    demoCustomer: "গ্রাহক",
+    demoStaff: "কর্মী",
+    demoLoginFailed: "এই ডেমো অ্যাকাউন্ট খোলা যায়নি। ডেমো সেটিংস যাচাই করুন।",
   },
 } as const;
 

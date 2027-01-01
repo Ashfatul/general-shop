@@ -87,6 +87,7 @@ export async function POST(request: Request) {
 
   const database = getPrismaClient();
   const now = new Date();
+
   const user = await database.user.findUnique({
     where: { phone },
     select: {

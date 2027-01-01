@@ -12,6 +12,14 @@ type RequestError = {
   };
 };
 
+type DemoRole = "super_admin" | "shop_owner" | "customer" | "staff";
+const demoRoleLabels: Record<DemoRole, MessageKey> = {
+  super_admin: "demoSuperAdmin",
+  shop_owner: "demoShopOwner",
+  customer: "demoCustomer",
+  staff: "demoStaff",
+};
+
 function messageForError(code: string | undefined, t: (key: MessageKey) => string) {
   switch (code) {
     case "RATE_LIMITED":
@@ -27,13 +35,47 @@ function messageForError(code: string | undefined, t: (key: MessageKey) => strin
   }
 }
 
-export function LoginForm() {
+export function LoginForm({
+  demoRoles,
+}: {
+  demoRoles: DemoRole[];
+}) {
   const router = useRouter();
   const { t } = useLocale();
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  async function loginAsDemo(role: DemoRole) {
+    setError("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/v1/auth/demo-login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const result = (await response.json()) as RequestError;
+
+      if (!response.ok) {
+        setError(
+          result.error?.code === "DEMO_UNAVAILABLE"
+            ? t("demoLoginFailed")
+            : messageForError(result.error?.code, t),
+        );
+        return;
+      }
+
+      router.push("/");
+      router.refresh();
+    } catch {
+      setError(t("networkRequestFailed"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -107,6 +149,25 @@ export function LoginForm() {
             {busy ? t("signingIn") : t("signInButton")}
           </button>
         </form>
+
+        {demoRoles.length > 0 && (
+          <section aria-label={t("demoAccount")} className="demo-login-section">
+            <h2>{t("demoAccount")}</h2>
+            <div className="demo-login-grid">
+              {demoRoles.map((role) => (
+                <button
+                  className="secondary-button"
+                  disabled={busy}
+                  key={role}
+                  onClick={() => void loginAsDemo(role)}
+                  type="button"
+                >
+                  {t(demoRoleLabels[role])}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         <p className="auth-footnote">
           {t("needAccount")} <Link href="/register">{t("registerNow")}</Link>

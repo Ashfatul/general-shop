@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { Icon, type IconName } from "@/components/icon";
 import type { MessageKey } from "@/i18n/messages";
+import { appName } from "@/config/app";
 
 const navigation: { href: string; label: MessageKey; icon: IconName }[] = [
   { href: "/", label: "home", icon: "home" },
@@ -27,11 +28,12 @@ function isActive(pathname: string, href: string) {
 
 function Brand() {
   const { t } = useLocale();
+  const initial = appName.trim().charAt(0).toUpperCase() || "S";
 
   return (
     <Link aria-label={t("brand")} className="brand" href="/">
       <span aria-hidden="true" className="brand-mark">
-        G
+        {initial}
       </span>
       <span className="brand-name">{t("brand")}</span>
     </Link>
@@ -96,7 +98,12 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
         <Brand />
         <div className="workspace-card">
           <span className="workspace-avatar" aria-hidden="true">
-            GS
+            {appName
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((part) => part.charAt(0).toUpperCase())
+              .join("") || "S"}
           </span>
           <span className="workspace-copy">
             <span className="workspace-label">{t("workspace")}</span>
