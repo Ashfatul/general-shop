@@ -246,7 +246,9 @@ export function RegistrationForm() {
           </form>
         )}
 
-        <p className="auth-footnote">{t("loginNotAvailableYet")}</p>
+        <p className="auth-footnote">
+          {t("loginNotAvailableYet")} <Link href="/login">{t("signInButton")}</Link>
+        </p>
       </section>
     </main>
   );

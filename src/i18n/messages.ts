@@ -71,7 +71,7 @@ export const messages = {
     signInRequiredForStore:
       "A verified account is required before a store can be created.",
     signInNotAvailableYet:
-      "Create and verify an account first. Password sign-in is not available yet.",
+      "Create and verify an account first, then sign in with its password.",
     registerNow: "Create an account",
     twoFactorRequiredTitle: "Secure your account with two-factor authentication",
     twoFactorRequiredForStore:
@@ -129,7 +129,16 @@ export const messages = {
     registrationCheckFields: "Check the phone number and password requirements.",
     registrationRequestFailed: "We could not complete registration. Try again.",
     loginNotAvailableYet:
-      "Password sign-in is the next account step. You will be signed in after phone verification.",
+      "Already have an account? Sign in with your verified phone number.",
+    loginTitle: "Sign in",
+    loginIntro: "Use the password for your verified Bangladesh mobile account.",
+    signInButton: "Sign in",
+    signingIn: "Signing in…",
+    needAccount: "New to General Shop?",
+    loginInvalidCredentials: "The phone number or password is incorrect.",
+    loginRateLimited: "Too many login attempts. Wait before trying again.",
+    loginCheckFields: "Enter a valid phone number and 12-character-or-longer password.",
+    loginRequestFailed: "We could not sign you in. Try again.",
   },
   bn: {
     brand: "জেনারেল শপ",
@@ -203,7 +212,7 @@ export const messages = {
     signInRequiredForStore:
       "দোকান তৈরি করার আগে একটি যাচাইকৃত অ্যাকাউন্ট প্রয়োজন।",
     signInNotAvailableYet:
-      "আগে অ্যাকাউন্ট তৈরি ও যাচাই করুন। পাসওয়ার্ড দিয়ে সাইন-ইন এখনও চালু হয়নি।",
+      "আগে অ্যাকাউন্ট তৈরি ও যাচাই করুন, তারপর পাসওয়ার্ড দিয়ে সাইন ইন করুন।",
     registerNow: "অ্যাকাউন্ট তৈরি করুন",
     twoFactorRequiredTitle: "দুই-ধাপ যাচাইকরণ দিয়ে অ্যাকাউন্ট সুরক্ষিত করুন",
     twoFactorRequiredForStore:
@@ -261,7 +270,16 @@ export const messages = {
     registrationCheckFields: "মোবাইল নম্বর ও পাসওয়ার্ডের শর্ত যাচাই করুন।",
     registrationRequestFailed: "নিবন্ধন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।",
     loginNotAvailableYet:
-      "পাসওয়ার্ড দিয়ে সাইন-ইন পরবর্তী ধাপ। ফোন যাচাইয়ের পর আপনি সাইন-ইন থাকবেন।",
+      "ইতিমধ্যে অ্যাকাউন্ট আছে? যাচাইকৃত মোবাইল নম্বর দিয়ে সাইন ইন করুন।",
+    loginTitle: "সাইন ইন",
+    loginIntro: "যাচাইকৃত বাংলাদেশের মোবাইল অ্যাকাউন্টের পাসওয়ার্ড ব্যবহার করুন।",
+    signInButton: "সাইন ইন",
+    signingIn: "সাইন ইন হচ্ছে…",
+    needAccount: "জেনারেল শপে নতুন?",
+    loginInvalidCredentials: "মোবাইল নম্বর বা পাসওয়ার্ডটি ভুল।",
+    loginRateLimited: "অনেকবার চেষ্টা হয়েছে। আবার চেষ্টা করার আগে অপেক্ষা করুন।",
+    loginCheckFields: "সঠিক মোবাইল নম্বর এবং অন্তত ১২ অক্ষরের পাসওয়ার্ড লিখুন।",
+    loginRequestFailed: "আপনাকে সাইন ইন করানো যায়নি। আবার চেষ্টা করুন।",
   },
 } as const;
 

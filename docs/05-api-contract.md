@@ -133,6 +133,10 @@ This inventory defines resource boundaries, not a requirement to create every en
 
 Creation is one database transaction: it creates a `DRAFT`/`SETUP_ONLY` shop, active owner membership, default Owner/Manager/Cashier/Stock clerk roles and permission grants, one default location, a private storefront profile, review/service status history, and a shop audit event. It does not approve the store, create a subscription, publish the storefront, or set a public/custom domain. Success returns `201` with the persisted store state and request ID. The owner-facing form is at `/onboarding`; phone registration now creates a session after verification, but password login and TOTP enrollment remain unimplemented.
 
+### Implemented password login
+
+`POST /api/v1/auth/login` accepts only `phone` and `password`. It normalizes supported Bangladesh mobile forms, requires an active phone-verified account and enabled credential, verifies the Argon2id password, and returns a generic `401 INVALID_CREDENTIALS` for an unknown account or incorrect password. Five incorrect attempts within the current credential state set a 15-minute lockout and return `429 RATE_LIMITED` with `Retry-After`. A successful login resets failed attempts and returns a 12-hour HttpOnly opaque session cookie. The route requires same-origin requests and does not mark a password-only session as MFA-verified. `/login` provides the sign-in UI.
+
 ### Implemented local account registration and phone verification
 
 `POST /api/v1/auth/signup` accepts only `phone`, `password`, and optional `locale`. It normalizes supported Bangladesh mobile forms to E.164, requires a 12–128-character password, hashes it with Argon2id, and returns a generic `202` response to avoid account enumeration. The request creates a pending account and a hashed six-digit challenge only when `NODE_ENV=development` and `OTP_DELIVERY_MODE=local`; the fresh code is included only in that local response. Otherwise it returns `503 INTEGRATION_UNAVAILABLE` before creating an account.
