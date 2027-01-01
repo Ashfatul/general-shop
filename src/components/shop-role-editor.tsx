@@ -252,6 +252,34 @@ export function ShopRoleEditor({ shops }: { shops: ShopOption[] }) {
     setNotice("");
   }
 
+  function setGroupPermissions(keys: string[], checked: boolean) {
+    setSelectedPermissionKeys((current) => {
+      if (checked) {
+        return Array.from(new Set([...current, ...keys]));
+      }
+      return current.filter((key) => !keys.includes(key));
+    });
+    setNotice("");
+  }
+
+  const groupedPermissions = useMemo(() => {
+    const groups = new Map<string, Permission[]>();
+    for (const permission of permissions) {
+      const prefix = permission.key.split(".")[0] || "other";
+      const list = groups.get(prefix) ?? [];
+      list.push(permission);
+      groups.set(prefix, list);
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
+  }, [permissions]);
+
+  const readCount = useMemo(
+    () =>
+      selectedPermissionKeys.filter((key) => key.endsWith(".read")).length,
+    [selectedPermissionKeys],
+  );
+  const actionCount = selectedPermissionKeys.length - readCount;
+
   if (shops.length === 0) {
     return (
       <main className="module-page role-admin-page">
@@ -264,7 +292,37 @@ export function ShopRoleEditor({ shops }: { shops: ShopOption[] }) {
             {t("createStoreButton")}
           </Link>
         </section>
-      </main>
+        <section className="store-setup-card">
+        <div className="role-section-heading">
+          <div>
+            <h2>Account &amp; Access Control</h2>
+            <p>How accounts, stores, and permissions are managed across this platform.</p>
+          </div>
+        </div>
+        <ul style={{ margin: 0, paddingLeft: "20px", lineHeight: 1.7 }}>
+          <li>
+            <strong>Who can create an account:</strong> Anyone can register at{" "}
+            <code>/register</code> with email verification (and optional Bangladesh mobile number).
+          </li>
+          <li>
+            <strong>Who can create a store:</strong> Verified accounts with TOTP/MFA enabled can create draft stores at{" "}
+            <code>/onboarding</code>.
+          </li>
+          <li>
+            <strong>Who approves / suspends stores:</strong> Platform <code>SUPER_ADMIN</code> accounts with MFA at{" "}
+            <code>/platform/stores</code>.
+          </li>
+          <li>
+            <strong>Who manages shop roles &amp; members:</strong> The shop <code>Owner</code> (with <code>staff.manage</code> and MFA) here at{" "}
+            <code>/settings/roles</code>.
+          </li>
+          <li>
+            <strong>Who manages global permissions:</strong> Platform <code>SUPER_ADMIN</code> accounts with MFA at{" "}
+            <code>/platform/permissions</code>.
+          </li>
+        </ul>
+      </section>
+    </main>
     );
   }
 
@@ -340,6 +398,7 @@ export function ShopRoleEditor({ shops }: { shops: ShopOption[] }) {
                       onClick={() => {
                         setSelectedRoleId(role.id);
                         setSelectedPermissionKeys(role.permissionKeys);
+                        setError("");
                         setNotice("");
                       }}
                       type="button"
@@ -359,23 +418,127 @@ export function ShopRoleEditor({ shops }: { shops: ShopOption[] }) {
                         <p>{t("rolePermissionsHelp")}</p>
                       </div>
                     </div>
-                    <div className="role-permission-grid">
-                      {permissions.map((permission) => (
-                        <label
-                          className="role-permission-option"
-                          key={permission.key}
-                        >
-                          <input
-                            checked={selectedPermissionKeys.includes(permission.key)}
-                            onChange={() => togglePermission(permission.key)}
-                            type="checkbox"
-                          />
-                          <span>
-                            <strong>{permission.key}</strong>
-                            <span>{permission.description}</span>
-                          </span>
-                        </label>
-                      ))}
+                    <div
+                      className="role-summary-strip"
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "12px",
+                        marginBottom: "16px",
+                        fontSize: "13px",
+                        color: "var(--ink-soft)",
+                      }}
+                    >
+                      <span>
+                        <strong>{selectedPermissionKeys.length}</strong> /{" "}
+                        {permissions.length} enabled
+                      </span>
+                      <span>
+                        View (<code>.read</code>): <strong>{readCount}</strong>
+                      </span>
+                      <span>
+                        Change / Do: <strong>{actionCount}</strong>
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        display: "grid",
+                        gap: "16px",
+                      }}
+                    >
+                      {groupedPermissions.map(([group, groupPermissions]) => {
+                        const groupKeys = groupPermissions.map((p) => p.key);
+                        const selectedInGroup = groupKeys.filter((key) =>
+                          selectedPermissionKeys.includes(key),
+                        ).length;
+                        const allSelected =
+                          groupKeys.length > 0 &&
+                          selectedInGroup === groupKeys.length;
+
+                        return (
+                          <fieldset
+                            key={group}
+                            style={{
+                              border: "1px solid var(--line)",
+                              borderRadius: "12px",
+                              padding: "12px 14px",
+                              margin: 0,
+                            }}
+                          >
+                            <legend
+                              style={{
+                                padding: "0 6px",
+                                fontWeight: 600,
+                                textTransform: "capitalize",
+                                fontSize: "14px",
+                              }}
+                            >
+                              {group} ({selectedInGroup}/{groupKeys.length})
+                            </legend>
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: "8px",
+                                marginBottom: "10px",
+                              }}
+                            >
+                              <button
+                                className="secondary-button"
+                                disabled={allSelected || saving}
+                                onClick={() =>
+                                  setGroupPermissions(groupKeys, true)
+                                }
+                                style={{
+                                  minHeight: "30px",
+                                  padding: "0 10px",
+                                  fontSize: "12px",
+                                }}
+                                type="button"
+                              >
+                                Select all
+                              </button>
+                              <button
+                                className="secondary-button"
+                                disabled={selectedInGroup === 0 || saving}
+                                onClick={() =>
+                                  setGroupPermissions(groupKeys, false)
+                                }
+                                style={{
+                                  minHeight: "30px",
+                                  padding: "0 10px",
+                                  fontSize: "12px",
+                                }}
+                                type="button"
+                              >
+                                Clear
+                              </button>
+                            </div>
+                            <div className="role-permission-grid">
+                              {groupPermissions.map((permission) => (
+                                <label
+                                  className="role-permission-option"
+                                  key={permission.key}
+                                >
+                                  <input
+                                    checked={selectedPermissionKeys.includes(
+                                      permission.key,
+                                    )}
+                                    disabled={saving}
+                                    onChange={() =>
+                                      togglePermission(permission.key)
+                                    }
+                                    type="checkbox"
+                                  />
+                                  <span>
+                                    <strong>{permission.key}</strong>
+                                    <span>{permission.description}</span>
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          </fieldset>
+                        );
+                      })}
                     </div>
                     <div className="role-form-footer">
                       {error && (
@@ -489,6 +652,36 @@ export function ShopRoleEditor({ shops }: { shops: ShopOption[] }) {
             })}
           </div>
         )}
+      </section>
+      <section className="store-setup-card">
+        <div className="role-section-heading">
+          <div>
+            <h2>Account &amp; Access Control</h2>
+            <p>How accounts, stores, and permissions are managed across this platform.</p>
+          </div>
+        </div>
+        <ul style={{ margin: 0, paddingLeft: "20px", lineHeight: 1.7 }}>
+          <li>
+            <strong>Who can create an account:</strong> Anyone can register at{" "}
+            <code>/register</code> with email verification (and optional Bangladesh mobile number).
+          </li>
+          <li>
+            <strong>Who can create a store:</strong> Verified accounts with TOTP/MFA enabled can create draft stores at{" "}
+            <code>/onboarding</code>.
+          </li>
+          <li>
+            <strong>Who approves / suspends stores:</strong> Platform <code>SUPER_ADMIN</code> accounts with MFA at{" "}
+            <code>/platform/stores</code>.
+          </li>
+          <li>
+            <strong>Who manages shop roles &amp; members:</strong> The shop <code>Owner</code> (with <code>staff.manage</code> and MFA) here at{" "}
+            <code>/settings/roles</code>.
+          </li>
+          <li>
+            <strong>Who manages global permissions:</strong> Platform <code>SUPER_ADMIN</code> accounts with MFA at{" "}
+            <code>/platform/permissions</code>.
+          </li>
+        </ul>
       </section>
     </main>
   );
