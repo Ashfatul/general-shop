@@ -51,6 +51,26 @@ enum ProductTrackingMode {
 enum StockMovementType {
   RECEIPT
   ADJUSTMENT
+  SALE
+}
+
+enum SaleStatus {
+  COMPLETED
+  VOIDED
+}
+
+enum TenderMethod {
+  CASH
+  MFS_MANUAL
+  BANK_TRANSFER_MANUAL
+  CARD_EXTERNAL
+  OTHER
+}
+
+enum TenderStatus {
+  CONFIRMED
+  PENDING_VERIFICATION
+  REJECTED
 }
 
 enum SubscriptionStatus {
@@ -132,6 +152,8 @@ model User {
   supportGrants               SupportAccessGrant[]         @relation("SupportGrantSubject")
   approvedSupportGrants       SupportAccessGrant[]         @relation("SupportGrantApprover")
   stockMovements              StockMovement[]              @relation("StockMovementActor")
+  sales                       Sale[]                       @relation("SaleCashier")
+  verifiedTenders             Tender[]                     @relation("TenderVerifier")
 }
 
 model Credential {
@@ -242,33 +264,35 @@ model PasswordResetChallenge {
 }
 
 model Shop {
-  id             String               @id @default(uuid()) @db.Uuid
-  createdById    String               @db.Uuid
-  name           String
-  slug           String               @unique
-  currency       String               @default("BDT")
-  timezone       String               @default("Asia/Dhaka")
-  defaultLocale  String               @default("bn")
-  reviewStatus   ShopReviewStatus     @default(DRAFT)
-  serviceStatus  ShopServiceStatus    @default(SETUP_ONLY)
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
-  createdBy      User                 @relation("ShopCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  memberships    Membership[]
-  roles          Role[]
-  locations      Location[]
-  categories     Category[]
-  products       Product[]
-  variants       ProductVariant[]
-  subscriptions  Subscription[]
-  invoices       Invoice[]
-  storefront     StorefrontProfile?
-  domains        StoreDomain[]
-  statusHistory  StoreStatusHistory[]
-  auditEvents    AuditEvent[]
-  supportGrants  SupportAccessGrant[]
-  stockBalances  StockBalance[]
-  stockMovements StockMovement[]
+  id                String               @id @default(uuid()) @db.Uuid
+  createdById       String               @db.Uuid
+  name              String
+  slug              String               @unique
+  currency          String               @default("BDT")
+  timezone          String               @default("Asia/Dhaka")
+  defaultLocale     String               @default("bn")
+  reviewStatus      ShopReviewStatus     @default(DRAFT)
+  serviceStatus     ShopServiceStatus    @default(SETUP_ONLY)
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  createdBy         User                 @relation("ShopCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  memberships       Membership[]
+  roles             Role[]
+  locations         Location[]
+  categories        Category[]
+  products          Product[]
+  variants          ProductVariant[]
+  subscriptions     Subscription[]
+  invoices          Invoice[]
+  storefront        StorefrontProfile?
+  domains           StoreDomain[]
+  statusHistory     StoreStatusHistory[]
+  auditEvents       AuditEvent[]
+  supportGrants     SupportAccessGrant[]
+  stockBalances     StockBalance[]
+  stockMovements    StockMovement[]
+  sales             Sale[]
+  nextReceiptNumber Int                  @default(0)
 
   @@index([reviewStatus, serviceStatus])
 }
@@ -333,6 +357,7 @@ model Location {
   shop           Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
   stockBalances  StockBalance[]
   stockMovements StockMovement[]
+  sales          Sale[]
 
   @@unique([id, shopId])
   @@unique([shopId, name])
@@ -447,6 +472,70 @@ model StockMovement {
   @@unique([shopId, idempotencyKey])
   @@index([shopId, locationId, createdAt])
   @@index([shopId, variantId, createdAt])
+}
+
+model Sale {
+  id                 String     @id @default(uuid()) @db.Uuid
+  shopId             String     @db.Uuid
+  locationId         String     @db.Uuid
+  cashierId          String     @db.Uuid
+  receiptNumber      String
+  status             SaleStatus @default(COMPLETED)
+  currency           String
+  subtotalMinor      BigInt
+  discountMinor      BigInt     @default(0)
+  taxMinor           BigInt
+  totalMinor         BigInt
+  businessDate       String     @db.VarChar(10)
+  idempotencyKey     String
+  requestFingerprint String     @db.Char(64)
+  createdAt          DateTime   @default(now())
+  shop               Shop       @relation(fields: [shopId], references: [id], onDelete: Restrict)
+  location           Location   @relation(fields: [locationId, shopId], references: [id, shopId], onDelete: Restrict)
+  cashier            User       @relation("SaleCashier", fields: [cashierId], references: [id], onDelete: Restrict)
+  lines              SaleLine[]
+  tenders            Tender[]
+
+  @@unique([shopId, receiptNumber])
+  @@unique([shopId, idempotencyKey])
+  @@index([shopId, businessDate, createdAt])
+  @@index([shopId, locationId, createdAt])
+}
+
+model SaleLine {
+  id             String  @id @default(uuid()) @db.Uuid
+  saleId         String  @db.Uuid
+  productName    String
+  variantLabel   String
+  sku            String?
+  unit           String
+  quantity       Decimal @db.Decimal(12, 3)
+  unitPriceMinor BigInt
+  costMinor      BigInt
+  taxRateBps     Int
+  taxMinor       BigInt
+  lineTotalMinor BigInt
+  sale           Sale    @relation(fields: [saleId], references: [id], onDelete: Restrict)
+
+  @@index([saleId])
+}
+
+model Tender {
+  id               String       @id @default(uuid()) @db.Uuid
+  saleId           String       @db.Uuid
+  method           TenderMethod
+  status           TenderStatus
+  amountMinor      BigInt
+  reference        String?
+  createdAt        DateTime     @default(now())
+  verifiedAt       DateTime?
+  verifiedById     String?      @db.Uuid
+  resolutionReason String?
+  sale             Sale         @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  verifiedBy       User?        @relation("TenderVerifier", fields: [verifiedById], references: [id], onDelete: Restrict)
+
+  @@index([saleId, status])
+  @@index([verifiedById, verifiedAt])
 }
 
 model PlatformRoleGrant {

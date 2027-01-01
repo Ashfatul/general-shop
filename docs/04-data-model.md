@@ -79,9 +79,11 @@ The first inventory implementation adds tenant-scoped `StockMovement` and `Stock
 ### Sales and payments
 - **Sale:** shop, location, receipt number, customer nullable, cashier, status, currency, totals (subtotal, discount, tax, total, paid, due), local business date, idempotency key, completed timestamp.
 - **SaleLine:** sale, product/variant nullable for archived reference, description/SKU snapshots, quantity, unit price, discount, tax, line total, cost snapshot.
-- **Tender:** sale/order, method (`cash`, `mfs_manual`, `bangla_qr_manual`, `bank_transfer_manual`, `card_external`, `other_configured`), amount, status (`pending_verification`, `confirmed`, `rejected`, `refunded`), reference/evidence metadata, verified actor/time.
+- **Tender:** sale/order, method (`cash`, `mfs_manual`, `bangla_qr_manual`, `bank_transfer_manual`, `card_external`, `other_configured`), amount, status (`pending_verification`, `confirmed`, `rejected`), reference/evidence metadata, verified actor/time, resolution reason.
 - **Return:** source sale, reason, actor, status, totals, created timestamp.
 - **ReturnLine:** source sale line, quantity, refund amount, disposition (`restock`, `damaged`, `quarantine`).
+
+The initial POS slice stores sale/line/tender snapshots and shop-sequenced receipt numbers. The server calculates tax and totals from persisted product prices, requires tenders to match the total exactly, and commits the sale, stock deductions/movements, tenders, receipt counter, and audit event atomically. Cash is confirmed at checkout; manual/mobile, bank-transfer, external-card, and other non-cash tenders stay pending verification. Payment verification/rejection records the actor, timestamp, and reason; a cashier cannot verify their own sale's tender. Returns, voids, and refunds remain to be implemented.
 
 ### Customers, orders, purchasing
 - **Customer:** shop, display name, optional normalized phone/email/address, notes, consent/source fields, archive state.

@@ -101,12 +101,21 @@ All routes below require a platform session, TOTP, and the named platform permis
 - `POST /shops/{shopId}/imports`, `GET .../imports/{batchId}`, `POST .../imports/{batchId}/confirm`.
 - `GET /shops/{shopId}/exports/{type}` (job for large export).
 
+### POS and receipts
+- `GET /shops/{shopId}/pos` — requires `sales.create`; returns active product variants, a default or requested active location, and available stock for that location. Optional `search` filters product names, SKU, or barcode.
+- `GET /shops/{shopId}/sales` — requires `sales.read`; returns a bounded cursor-paginated receipt list.
+- `POST /shops/{shopId}/sales` — requires `sales.create`, same-origin request, and `Idempotency-Key`. Body accepts only `locationId`, 1–100 unique `{variantId, quantity}` lines (positive decimal strings, max three fractional places), and 1–10 `{method, amountMinor, reference?}` tenders. Prices and taxes are calculated server-side from current catalog data. Tender amounts must exactly equal the total. Cash tenders become `CONFIRMED`; all other methods remain `PENDING_VERIFICATION`. Sale snapshots, shop-sequenced receipt number, stock balance deductions, immutable `SALE` movements, tender records, and audit event commit atomically. Same-key/same-actor/same-payload concurrent retries return the saved sale; different payload or actor returns `409 IDEMPOTENCY_CONFLICT`. Insufficient available stock returns `409 INSUFFICIENT_STOCK`; no partial sale is committed.
+- `GET /shops/{shopId}/sales/{saleId}` — requires `sales.read`; returns a tenant-scoped saved receipt snapshot suitable for display/printing.
+- `GET /shops/{shopId}/payments/pending-tenders` — requires `payments.verify`; returns a bounded cursor-paginated queue of pending non-cash tenders for that shop, excluding sales created by the requesting cashier.
+- `POST /shops/{shopId}/sales/{saleId}/tenders/{tenderId}` — requires `payments.verify` and same-origin request. Body accepts only `decision` (`confirm` or `reject`) and a required 3–500 character `reason`. Only a pending tender belonging to that shop and sale can be resolved; the sale's cashier cannot verify their own tender. The transition and audit event commit atomically, recording verifier and resolution reason. Repeated or concurrent resolution returns `409 CONFLICT`.
+- Returns, voids, refunds, and offline reconciliation are not yet implemented.
+
 ### Sales and tenders
 - `POST /shops/{shopId}/sales` — validate and complete sale; idempotent.
 - `GET /shops/{shopId}/sales`, `GET /shops/{shopId}/sales/{saleId}`.
 - `POST /shops/{shopId}/sales/{saleId}/void`.
 - `POST /shops/{shopId}/sales/{saleId}/returns`.
-- `POST /shops/{shopId}/tenders/{tenderId}/verify` or `/reject`.
+- `POST /shops/{shopId}/sales/{saleId}/tenders/{tenderId}` — verify/reject a pending tender.
 - `GET /shops/{shopId}/receipts/{saleId}` — permission-checked print representation.
 
 ### Customers, suppliers, and purchasing
@@ -174,6 +183,10 @@ Category reads use a bounded cursor (`limit` 1–100, default 100) and may inclu
 ### Current inventory ledger implementation
 
 `GET /api/v1/shops/{shopId}/inventory` requires `inventory.read` and returns active locations/variants, persisted balances, and up to 50 recent tenant-scoped movements. The stock workspace lets permitted members select a location and variant. `POST /api/v1/shops/{shopId}/inventory/movements` requires a same-origin request, an active location and variant in the same shop, and `inventory.receive` or `inventory.adjust` according to movement type. It requires an `Idempotency-Key` header and a reason; requests are actor-bound and payload-fingerprinted. Balance rows are locked while applying a movement; insufficient adjustments are rejected, and movement, balance, and audit writes are atomic. Counts, transfers, batches/expiry, reservations, and inventory integration automation remain outstanding.
+
+### Current POS checkout implementation
+
+The `/sell` workspace loads the permission-checked POS catalog, lets a cashier build a quantity-bounded cart, shows server-price-derived subtotal/tax/total estimates, supports split payment entry, and displays a printable saved receipt. Authorized verifiers also get a bounded pending-payment queue with confirm/reject actions and required decision reasons. `POST /api/v1/shops/{shopId}/sales` revalidates the shop location, product variants, current catalog prices/tax, exact tender total, and unreserved stock under row locks. It creates a shop-local sequence receipt and atomically writes sale snapshots, tenders, inventory deductions and `SALE` movements, and audit event. Tax amounts are rounded per line to minor units; inclusive tax is separated from the displayed net subtotal. The verifier API rejects self-verification by the sale cashier and audits every successful decision. Voids, returns, offline queueing, and reconciliation remain unimplemented.
 
 ## 5. Permission mapping
 

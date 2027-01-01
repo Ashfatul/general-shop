@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { InventoryManager } from "@/components/inventory-manager";
+import { PointOfSaleManager } from "@/components/point-of-sale-manager";
 import { ProductCatalogManager } from "@/components/product-catalog-manager";
 import { ModulePlaceholder } from "@/components/module-placeholder";
 import { isSectionId, sectionIds } from "@/lib/sections";
@@ -42,6 +43,16 @@ export default async function SectionPage({ params }: SectionPageProps) {
 
     const shops = session.user.stores.map(({ id, name }) => ({ id, name }));
     return <InventoryManager shops={shops} />;
+  }
+
+  if (section === "sell") {
+    const session = await getCurrentSession();
+    if (!session) {
+      redirect("/login");
+    }
+
+    const shops = session.user.stores.map(({ id, name }) => ({ id, name }));
+    return <PointOfSaleManager shops={shops} />;
   }
 
   return <ModulePlaceholder section={section} />;
