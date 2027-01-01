@@ -43,18 +43,15 @@ export function ReportsManager({ shops }: { shops: ShopOption[] }) {
   const isBn = locale === "bn";
   const [shopId, setShopId] = useState(shops[0]?.id ?? "");
   const [data, setData] = useState<ReportsData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(shops[0]?.id));
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!shopId) {
-      setLoading(false);
       return;
     }
 
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
 
     async function load() {
       try {
@@ -121,7 +118,11 @@ export function ReportsManager({ shops }: { shops: ShopOption[] }) {
           {shops.length > 1 ? (
             <select
               value={shopId}
-              onChange={(event) => setShopId(event.target.value)}
+              onChange={(event) => {
+                setLoading(true);
+                setError("");
+                setShopId(event.target.value);
+              }}
               aria-label={isBn ? "স্টোর নির্বাচন করুন" : "Select store"}
             >
               {shops.map((shop) => (
