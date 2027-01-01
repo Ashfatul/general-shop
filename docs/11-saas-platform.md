@@ -139,6 +139,8 @@ The MVP editor is structured and component-based. It does not accept arbitrary J
 
 The platform subdomain is the canonical fallback. Changing a slug requires uniqueness checks and a redirect/alias policy; old public links must not silently resolve to another tenant.
 
+Implementation status: `/storefront` provides an authenticated owner editor for display name, story, contact details, hours, policies, social links, theme token, and catalog visibility as a draft. Publishing an approved, active store snapshots the draft so later edits remain private; unpublishing removes the public page. Draft edits, publishing, and unpublishing require `settings.manage`, same-origin requests, and MFA-verified sessions and are audited. Logo/banner upload, product/category ordering, search/share metadata, and public ordering remain unimplemented.
+
 ## 7. Custom-domain lifecycle
 
 MVP supports at most one custom domain per store. The owner can register a hostname and complete DNS ownership verification; verified domains remain inactive until the selected hosting/ingress platform routes the hostname and provisions TLS.

@@ -40,7 +40,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       slug: true,
       reviewStatus: true,
       serviceStatus: true,
-      storefront: { select: { publishedAt: true, catalogVisible: true } },
+      storefront: { select: { publishedAt: true, publishedVersion: true } },
     },
   });
   const forwardedProtocol = requestHeaders
@@ -64,7 +64,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         isPublished:
           store.reviewStatus === "APPROVED" &&
           store.serviceStatus === "ACTIVE" &&
-          Boolean(store.storefront?.publishedAt && store.storefront.catalogVisible),
+          Boolean(
+            store.storefront?.publishedAt &&
+              store.storefront.publishedVersion !== null,
+          ),
         url: storefrontUrl(store.slug, protocol),
       }))}
       totalPages={totalPages}

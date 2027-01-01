@@ -643,20 +643,22 @@ model SubscriptionPayment {
 }
 
 model StorefrontProfile {
-  id             String    @id @default(uuid()) @db.Uuid
-  shopId         String    @unique @db.Uuid
-  displayName    String
-  story          String?
-  contact        Json
-  hours          Json
-  policies       Json
-  socialLinks    Json
-  themeToken     String    @default("default")
-  catalogVisible Boolean   @default(false)
-  draftVersion   Int       @default(1)
-  publishedAt    DateTime?
-  updatedAt      DateTime  @updatedAt
-  shop           Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  id                String    @id @default(uuid()) @db.Uuid
+  shopId            String    @unique @db.Uuid
+  displayName       String
+  story             String?
+  contact           Json
+  hours             Json
+  policies          Json
+  socialLinks       Json
+  themeToken        String    @default("default")
+  catalogVisible    Boolean   @default(false)
+  draftVersion      Int       @default(1)
+  publishedVersion  Int?
+  publishedSnapshot Json?
+  publishedAt       DateTime?
+  updatedAt         DateTime  @updatedAt
+  shop              Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
 }
 
 model StoreDomain {

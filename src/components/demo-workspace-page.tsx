@@ -10,7 +10,6 @@ import {
   demoPurchases,
   demoReports,
   demoSettings,
-  demoStorefront,
   type DemoMetric,
 } from "@/data/demo-workspace";
 import { useLocale } from "@/components/locale-provider";
@@ -22,7 +21,6 @@ const pageText: Record<DemoSectionId, { title: MessageKey; intro: MessageKey }> 
   customers: { title: "customers", intro: "demoCustomersIntro" },
   purchases: { title: "purchases", intro: "demoPurchasesIntro" },
   reports: { title: "reports", intro: "demoReportsIntro" },
-  storefront: { title: "storefront", intro: "demoStorefrontIntro" },
   billing: { title: "billing", intro: "demoBillingIntro" },
   settings: { title: "settings", intro: "demoSettingsIntro" },
 };
@@ -227,43 +225,6 @@ function DemoReports({ locale, t }: { locale: string; t: (key: MessageKey) => st
   );
 }
 
-function DemoStorefront({ locale, t }: { locale: string; t: (key: MessageKey) => string }) {
-  return (
-    <>
-      <section className="demo-storefront-summary">
-        <div><span className="demo-store-logo">{appName.slice(0, 1).toUpperCase()}</span><div><h2>{appName}</h2><p>{t("demoStorefrontUrl")}</p></div></div>
-        <StatusBadge tone="warning">{t("demoDraftPreview")}</StatusBadge>
-      </section>
-      <section className="demo-content-grid demo-storefront-grid">
-        <article className="demo-panel demo-store-preview">
-          <div className="demo-store-hero">
-            <span>{t("demoStorefrontLabel")}</span><h2>{appName}</h2><p>{t("demoStorefrontHeroText")}</p>
-            <span className="demo-store-button">{t("demoBrowseProducts")}</span>
-          </div>
-          <div className="demo-panel-heading"><div><h3>{t("demoCatalogPreview")}</h3></div><StatusBadge tone="info">{t("demoSampleData")}</StatusBadge></div>
-          <div className="demo-store-product-grid">{demoStorefront.products.map((product, index) => (
-            <article className="demo-store-product" key={product.name}>
-              <div className={`demo-product-art art-${index + 1}`}><span>{t(product.badge)}</span><strong>{t(product.name).slice(0, 1)}</strong></div>
-              <strong>{t(product.name)}</strong><span>{money(product.price, locale)}</span>
-            </article>
-          ))}</div>
-        </article>
-        <aside className="demo-panel">
-          <h2>{t("demoPublishReadiness")}</h2><p>{t("demoPublishReadinessIntro")}</p>
-          <div className="demo-check-list">{demoStorefront.checklist.map((item) => (
-            <div className="demo-check-row" key={item.label}>
-              <span className={item.complete ? "demo-check is-complete" : "demo-check"}>{item.complete ? "✓" : "·"}</span>
-              <span>{t(item.label)}</span>
-              <StatusBadge tone={item.complete ? "success" : "warning"}>{t(item.complete ? "demoComplete" : "demoSetupNeeded")}</StatusBadge>
-            </div>
-          ))}</div>
-          <p className="demo-inline-note">{t("demoStorefrontNote")}</p>
-        </aside>
-      </section>
-    </>
-  );
-}
-
 function DemoBilling({ locale, t }: { locale: string; t: (key: MessageKey) => string }) {
   return (
     <>
@@ -335,7 +296,6 @@ export function DemoWorkspacePage({ section }: { section: DemoSectionId }) {
       {section === "customers" && <DemoCustomers locale={locale} t={t} />}
       {section === "purchases" && <DemoPurchases locale={locale} t={t} />}
       {section === "reports" && <DemoReports locale={locale} t={t} />}
-      {section === "storefront" && <DemoStorefront locale={locale} t={t} />}
       {section === "billing" && <DemoBilling locale={locale} t={t} />}
       {section === "settings" && <DemoSettings t={t} />}
     </main>

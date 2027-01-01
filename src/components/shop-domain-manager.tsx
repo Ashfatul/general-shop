@@ -150,7 +150,7 @@ export function ShopDomainManager({ stores }: { stores: StoreOption[] }) {
   }
 
   return (
-    <main className="store-setup-page domain-settings-page">
+    <section className="store-setup-page domain-settings-page">
       <div className="page-heading">
         <div>
           <p className="eyebrow">{t("storefront")}</p>
@@ -283,6 +283,6 @@ export function ShopDomainManager({ stores }: { stores: StoreOption[] }) {
           </section>
         </>
       )}
-    </main>
+    </section>
   );
 }

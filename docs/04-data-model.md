@@ -53,7 +53,7 @@ User/Shop/Record --< AuditEvent
 - **Subscription:** `shop_id`, selected plan version, status, start/paid-through/end dates, cancellation state, created/updated by. One current subscription per store.
 - **Invoice:** subscription, unique invoice number, immutable plan/price/currency/interval snapshot, period, issue/due/paid timestamps, status, totals.
 - **SubscriptionPayment:** invoice, submitted method, amount/currency, reference and private evidence reference, submitted actor/time, verification status, verified/rejected actor/time/reason. External payment evidence never implies settlement.
-- **StorefrontProfile:** unique `shop_id`, structured owner-editable name/story/contact/hours/policies/social links/theme token/catalog visibility, draft/published version, publish actor/time. No executable content.
+- **StorefrontProfile:** unique `shop_id`, structured owner-editable name/story/contact/hours/policies/social links/theme token/catalog visibility, draft version, published version/snapshot, and publish time. Draft edits stay private; the public host serves the published snapshot. Publish/unpublish actors are recorded in audit events. No executable content.
 - **StoreDomain:** `shop_id`, normalized unique hostname, platform/custom type, primary flag, state, hashed DNS challenge, verified/provisioning/active timestamps, TLS provider reference/state, disabled reason. Provider secrets are not stored in the row.
 - **StoreStatusHistory:** shop, state machine (`review`, `subscription`, `service`), prior/next state, actor, reason, timestamp, request ID.
 - **PlatformAuditEvent:** platform actor, action, resource type/id, timestamp, reason, request ID, redacted metadata. Store actions are not conflated with business audit events.

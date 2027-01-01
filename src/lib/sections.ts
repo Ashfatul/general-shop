@@ -6,7 +6,6 @@ export const sectionIds = [
   "customers",
   "purchases",
   "reports",
-  "storefront",
   "billing",
   "settings",
 ] as const;
@@ -18,7 +17,6 @@ export const demoSectionIds = [
   "customers",
   "purchases",
   "reports",
-  "storefront",
   "billing",
   "settings",
 ] as const;

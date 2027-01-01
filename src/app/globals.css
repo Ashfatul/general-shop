@@ -590,6 +590,22 @@ svg {
   gap: 40px;
 }
 
+.public-storefront.theme-emerald {
+  --primary: #0f766e;
+  --primary-dark: #0b5a54;
+  --primary-tint: #e4f7f4;
+  --line: #d8ebe7;
+  --surface-soft: #eef8f6;
+}
+
+.public-storefront.theme-amber {
+  --primary: #9a5b10;
+  --primary-dark: #75430a;
+  --primary-tint: #fdf1df;
+  --line: #eee3d4;
+  --surface-soft: #f8f1e8;
+}
+
 .public-storefront-header {
   display: grid;
   justify-items: start;
@@ -3892,5 +3908,240 @@ p {
   .role-permission-option span span,
   .role-member-email {
     font-size: 14px;
+  }
+}
+
+.storefront-settings-page {
+  display: grid;
+  gap: 34px;
+}
+
+.storefront-status-card {
+  max-width: 1100px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.storefront-status-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.storefront-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.storefront-status-card .domain-help,
+.storefront-status-card > p {
+  grid-column: 1 / -1;
+}
+
+.storefront-profile-form {
+  width: 100%;
+  max-width: 1100px;
+}
+
+.store-field textarea {
+  width: 100%;
+  min-height: 92px;
+  border: 1px solid #d5ded7;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 12px;
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.store-field textarea:focus {
+  border-color: var(--primary);
+  outline: 3px solid rgb(57 115 75 / 14%);
+}
+
+.store-field > label {
+  color: #34463a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.storefront-checkbox-field > label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+}
+
+.storefront-checkbox-field input[type="checkbox"],
+.storefront-hours-row input[type="checkbox"] {
+  width: 17px;
+  min-height: 17px;
+  height: 17px;
+  padding: 0;
+  accent-color: var(--primary);
+}
+
+.storefront-hours-fieldset,
+.storefront-links-fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.storefront-hours-fieldset legend,
+.storefront-links-fieldset legend {
+  padding: 0 6px;
+  color: #34463a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.storefront-hours-list {
+  display: grid;
+  gap: 8px;
+}
+
+.storefront-hours-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) auto minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.storefront-hours-row strong {
+  color: #34463a;
+  font-size: 13px;
+}
+
+.storefront-hours-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.storefront-hours-row input[type="time"] {
+  min-height: 38px;
+  border: 1px solid #d5ded7;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 8px;
+  color: var(--ink);
+  font: inherit;
+}
+
+.storefront-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.storefront-link-row label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.storefront-link-row input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #d5ded7;
+  border-radius: 9px;
+  padding: 8px 10px;
+  color: var(--ink);
+  font: inherit;
+}
+
+.storefront-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.public-store-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.public-store-links a {
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.public-store-info {
+  margin-top: 28px;
+}
+
+.public-store-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 18px;
+}
+
+.public-store-info-grid > div {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 18px;
+}
+
+.public-store-info-grid h3 {
+  margin: 0 0 10px;
+  color: #26372d;
+  font-size: 16px;
+}
+
+.public-store-info-grid p {
+  margin: 0 0 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.public-hours-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.public-hours-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.public-hours-list dt {
+  color: var(--ink-soft);
+}
+
+.public-hours-list dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+@media (max-width: 720px) {
+  .storefront-status-card,
+  .storefront-hours-row,
+  .storefront-link-row {
+    grid-template-columns: 1fr;
+  }
+
+  .storefront-status-actions {
+    justify-content: flex-start;
   }
 }

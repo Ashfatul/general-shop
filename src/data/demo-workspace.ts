@@ -106,20 +106,6 @@ export const demoReports = {
   ] satisfies { label: MessageKey; share: number }[],
 };
 
-export const demoStorefront = {
-  products: [
-    { name: "demoProductRice", price: 1250, badge: "demoPopular" },
-    { name: "demoProductTea", price: 600, badge: "demoPopular" },
-    { name: "demoProductOil", price: 980, badge: "demoNewItem" },
-  ] satisfies { name: MessageKey; price: number; badge: MessageKey }[],
-  checklist: [
-    { label: "demoStorefrontProfile", complete: true },
-    { label: "demoStorefrontCatalog", complete: true },
-    { label: "demoStorefrontDelivery", complete: false },
-    { label: "demoStorefrontDomain", complete: false },
-  ] satisfies { label: MessageKey; complete: boolean }[],
-};
-
 export const demoBilling = {
   metrics: [
     { label: "demoMonthlyPlan", value: 1200, format: "money", change: 0, trend: "neutral" },

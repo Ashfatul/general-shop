@@ -8,8 +8,23 @@ import {
   StoreDomainType,
 } from "@/generated/prisma/client";
 import { getPrismaClient } from "@/server/db/client";
+import {
+  defaultStorefrontContent,
+  readStorefrontContent,
+  type StorefrontDay,
+} from "@/server/storefront/profile";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const PUBLIC_WEEKDAYS = [
+  { day: 0, key: "sun" },
+  { day: 1, key: "mon" },
+  { day: 2, key: "tue" },
+  { day: 3, key: "wed" },
+  { day: 4, key: "thu" },
+  { day: 5, key: "fri" },
+  { day: 6, key: "sat" },
+] as const satisfies readonly { day: number; key: StorefrontDay }[];
 
 export function getPlatformDomain() {
   const configured = process.env.PLATFORM_DOMAIN?.trim() || "localhost";
@@ -86,13 +101,14 @@ export async function getPublishedStorefront(hostHeader: string) {
     return null;
   }
 
-  const shop = await getPrismaClient().shop.findFirst({
+  const database = getPrismaClient();
+  const shop = await database.shop.findFirst({
     where: {
       id: shopId,
       reviewStatus: ShopReviewStatus.APPROVED,
       serviceStatus: ShopServiceStatus.ACTIVE,
       storefront: {
-        is: { publishedAt: { not: null }, catalogVisible: true },
+        is: { publishedAt: { not: null } },
       },
     },
     select: {
@@ -106,10 +122,31 @@ export async function getPublishedStorefront(hostHeader: string) {
         select: { address: true },
       },
       storefront: {
-        select: { displayName: true, story: true },
+        select: {
+          publishedSnapshot: true,
+        },
       },
-      products: {
+    },
+  });
+
+  if (!shop?.storefront?.publishedSnapshot) {
+    return null;
+  }
+
+  const defaults = defaultStorefrontContent({
+    name: shop.name,
+    contactPhone: shop.contactPhone,
+    address: shop.locations[0]?.address ?? null,
+  });
+  const content = readStorefrontContent(
+    shop.storefront.publishedSnapshot,
+    defaults,
+  );
+
+  const products = content.catalogVisible
+    ? await database.product.findMany({
         where: {
+          shopId,
           isActive: true,
           archivedAt: null,
           variants: { some: { isActive: true } },
@@ -133,22 +170,30 @@ export async function getPublishedStorefront(hostHeader: string) {
             },
           },
         },
-      },
-    },
-  });
-
-  if (!shop?.storefront) {
-    return null;
-  }
+      })
+    : [];
 
   return {
-    name: shop.storefront.displayName,
-    story: shop.storefront.story,
+    name: content.displayName,
+    story: content.story,
     currency: shop.currency,
     locale: shop.defaultLocale,
-    contactPhone: shop.contactPhone,
-    address: shop.locations[0]?.address ?? null,
-    products: shop.products.map((product) => ({
+    contactPhone: content.contact.phone,
+    contactEmail: content.contact.email,
+    address: content.contact.address,
+    hours: PUBLIC_WEEKDAYS.map(({ day, key }) => {
+      const range = content.hours[key];
+      return range
+        ? { day, closed: false, open: range.open, close: range.close }
+        : { day, closed: true, open: "", close: "" };
+    }),
+    deliveryPolicy: content.policies.delivery,
+    returnPolicy: content.policies.returns,
+    privacyPolicy: content.policies.privacy,
+    socialLinks: content.socialLinks,
+    themeToken: content.themeToken,
+    catalogVisible: content.catalogVisible,
+    products: products.map((product) => ({
       ...product,
       variants: product.variants.map((variant) => ({
         ...variant,

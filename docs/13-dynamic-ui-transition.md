@@ -11,7 +11,7 @@ The unfinished workspace sections now use clearly labeled static fixtures from `
 | Customers | Directory, visits, value, and segments | Shop-scoped customer directory and activity endpoints | Preview complete; API pending |
 | Purchases | Purchase orders, supplier directory, and receiving progress | Shop-scoped suppliers, purchase orders, and receiving endpoints | Preview complete; API pending |
 | Reports | Revenue trend, top products, and payment mix | Bounded, permission-checked shop report endpoints | Preview complete; reporting APIs pending |
-| Storefront | Store page and publishing checklist preview | Storefront profile, catalog, domains, and public-order APIs | Preview complete; editor/publishing flow pending |
+| Storefront | Removed (static preview retired) | `GET/PATCH /api/v1/shops/{shopId}/storefront-profile`, `POST .../publish`, `POST .../unpublish`, host-based public storefront | Live at `/storefront`: owner-managed draft profile and domain settings, publish/unpublish with published-snapshot isolation, and public host rendering of the published snapshot; public-order workflow pending |
 | Billing | Plan, invoice history, and payment-state preview | Owner-scoped subscriptions, invoices, and payment-submission endpoints | Preview complete; owner billing UI pending |
 | Settings | Read-only shop-profile and operations preferences | Shop settings API, with existing security and role pages kept live | Preview complete; settings API pending |
 
@@ -29,4 +29,4 @@ For each conversion:
 4. Verify tenant isolation and permission denial on the server, plus success, validation, and failure behavior for each mutation.
 5. Add focused API/UI tests and update this table and `docs/12-implementation-status.md`.
 
-The read-only settings preview deliberately disables inputs, and the storefront/billing previews do not submit orders, publish domains, or accept payments.
+The read-only settings preview deliberately disables inputs, and the billing preview does not submit orders or accept payments. The storefront section is now live rather than a preview: `/storefront` edits a draft profile and publishes a snapshot, while the host-based public page serves only the published snapshot of an approved, active store. Static storefront fixtures and demo messages were removed, and `storefront` is no longer a demo section route.
