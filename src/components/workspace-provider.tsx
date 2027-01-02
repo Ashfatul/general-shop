@@ -57,7 +57,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         cache: "no-store",
         credentials: "same-origin",
       });
-      if (response.status === 401) {
+      if (response.status === 401 || response.status === 403) {
         setStatus("anonymous");
         setAccount(null);
         setMfaVerifiedAt(null);

@@ -9,7 +9,7 @@ import {
 import { normalizeBangladeshMobile } from "@/server/auth/bangladesh-phone";
 import { isAvailableStoreSlugFormat } from "@/server/storefront/slug";
 import { hasSameOrigin } from "@/server/auth/csrf";
-import { getCurrentSession } from "@/server/auth/session";
+import { getCurrentSession, sessionRequiresMfa } from "@/server/auth/session";
 import { getPrismaClient } from "@/server/db/client";
 import { createDefaultShopRoles } from "@/server/tenancy/default-shop-roles";
 
@@ -184,6 +184,14 @@ export async function GET() {
       requestId,
     );
   }
+  if (sessionRequiresMfa(session)) {
+    return errorResponse(
+      403,
+      "MFA_REQUIRED",
+      "Verify two-factor authentication to view your stores.",
+      requestId,
+    );
+  }
 
   const stores = await getPrismaClient().shop.findMany({
     where: {
@@ -251,6 +259,14 @@ export async function POST(request: Request) {
       401,
       "UNAUTHENTICATED",
       "Sign in with a verified account to create a store.",
+      requestId,
+    );
+  }
+  if (sessionRequiresMfa(session)) {
+    return errorResponse(
+      403,
+      "MFA_REQUIRED",
+      "Verify two-factor authentication before creating a store.",
       requestId,
     );
   }

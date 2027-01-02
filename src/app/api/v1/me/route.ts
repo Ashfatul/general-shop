@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { hasSameOrigin } from "@/server/auth/csrf";
 import { normalizeBangladeshMobile } from "@/server/auth/bangladesh-phone";
-import { getCurrentSession } from "@/server/auth/session";
+import { getCurrentSession, sessionRequiresMfa } from "@/server/auth/session";
 import { getPrismaClient } from "@/server/db/client";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +26,9 @@ export async function GET() {
   if (!session) {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in to continue.", requestId);
   }
+  if (sessionRequiresMfa(session)) {
+    return errorResponse(403, "MFA_REQUIRED", "Verify two-factor authentication to continue.", requestId);
+  }
 
   return Response.json(
     {
@@ -48,6 +51,9 @@ export async function PATCH(request: Request) {
   const session = await getCurrentSession();
   if (!session) {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in to update your profile.", requestId);
+  }
+  if (sessionRequiresMfa(session)) {
+    return errorResponse(403, "MFA_REQUIRED", "Verify two-factor authentication to update your profile.", requestId);
   }
 
   let payload: unknown;

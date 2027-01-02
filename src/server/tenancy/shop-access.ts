@@ -2,13 +2,20 @@ import "server-only";
 
 import { MembershipStatus, UserStatus } from "@/generated/prisma/client";
 import type { Prisma } from "@/generated/prisma/client";
-import { getCurrentSession } from "@/server/auth/session";
+import { getCurrentSession, sessionRequiresMfa } from "@/server/auth/session";
 import { getPrismaClient } from "@/server/db/client";
 
 export class ShopAuthenticationRequiredError extends Error {
   constructor() {
     super("A verified, active session is required.");
     this.name = "ShopAuthenticationRequiredError";
+  }
+}
+
+export class ShopMfaRequiredError extends Error {
+  constructor() {
+    super("A two-factor verified session is required.");
+    this.name = "ShopMfaRequiredError";
   }
 }
 
@@ -74,6 +81,9 @@ export async function requireShopPermission(
   const session = await getCurrentSession();
   if (!session) {
     throw new ShopAuthenticationRequiredError();
+  }
+  if (sessionRequiresMfa(session)) {
+    throw new ShopMfaRequiredError();
   }
 
   const userId = session.user.id;

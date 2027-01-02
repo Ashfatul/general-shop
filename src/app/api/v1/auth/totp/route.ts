@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { hasSameOrigin } from "@/server/auth/csrf";
-import { getCurrentSession } from "@/server/auth/session";
+import { getCurrentSession, sessionRequiresMfa } from "@/server/auth/session";
 import {
   createTotpProvisioningUri,
   createTotpSecret,
@@ -24,6 +24,9 @@ export async function GET() {
   const session = await getCurrentSession();
   if (!session) {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in to manage account security.", requestId);
+  }
+  if (sessionRequiresMfa(session)) {
+    return errorResponse(403, "MFA_REQUIRED", "Verify two-factor authentication to continue.", requestId);
   }
 
   const database = getPrismaClient();
@@ -63,6 +66,9 @@ export async function POST(request: Request) {
   const session = await getCurrentSession();
   if (!session) {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in to manage account security.", requestId);
+  }
+  if (sessionRequiresMfa(session)) {
+    return errorResponse(403, "MFA_REQUIRED", "Verify two-factor authentication to continue.", requestId);
   }
 
   const secret = createTotpSecret();
@@ -172,6 +178,9 @@ export async function DELETE(request: Request) {
   const session = await getCurrentSession();
   if (!session) {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in to manage account security.", requestId);
+  }
+  if (sessionRequiresMfa(session)) {
+    return errorResponse(403, "MFA_REQUIRED", "Verify two-factor authentication to continue.", requestId);
   }
 
   let payload: unknown;

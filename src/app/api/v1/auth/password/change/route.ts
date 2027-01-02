@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getCurrentSession } from "@/server/auth/session";
+import { getCurrentSession, sessionRequiresMfa } from "@/server/auth/session";
 import { hasSameOrigin } from "@/server/auth/csrf";
 import {
   hashPassword,
@@ -37,6 +37,9 @@ export async function POST(request: Request) {
   const session = await getCurrentSession();
   if (!session) {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in to change your password.", requestId);
+  }
+  if (sessionRequiresMfa(session)) {
+    return errorResponse(403, "MFA_REQUIRED", "Verify two-factor authentication before changing your password.", requestId);
   }
 
   let payload: unknown;

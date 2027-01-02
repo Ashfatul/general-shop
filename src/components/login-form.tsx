@@ -118,6 +118,24 @@ export function LoginForm({
     }
   }
 
+  async function switchAccount() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await fetch("/api/v1/auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+    } catch {
+      // The protected-route guard still blocks unverified sessions.
+    }
+    setStep("credentials");
+    setCode("");
+    setPassword("");
+    setBusy(false);
+  }
+
   async function verifyTotp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (code.replace(/\D/g, "").length !== 6) {
@@ -264,10 +282,8 @@ export function LoginForm({
             </Button>
             <button
               className="text-button"
-              onClick={() => {
-                setStep("credentials");
-                setError("");
-              }}
+              disabled={busy}
+              onClick={() => void switchAccount()}
               type="button"
             >
               {isBn ? "← অন্য অ্যাকাউন্টে সাইন ইন" : "← Sign in with another account"}

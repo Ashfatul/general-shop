@@ -12,7 +12,7 @@ import { PurchasesManager } from "@/components/purchases-manager";
 import { ReportsManager } from "@/components/reports-manager";
 import { ShopSettingsManager } from "@/components/shop-settings-manager";
 import { isSectionId, sectionIds } from "@/lib/sections";
-import { getCurrentSession } from "@/server/auth/session";
+import { getCurrentSession, sessionRequiresMfa } from "@/server/auth/session";
 
 type SectionPageProps = {
   params: Promise<{ section: string }>;
@@ -32,6 +32,9 @@ export default async function SectionPage({ params }: SectionPageProps) {
   const session = await getCurrentSession();
   if (!session) {
     redirect("/login");
+  }
+  if (sessionRequiresMfa(session)) {
+    redirect("/login?step=totp");
   }
 
   const shops = session.user.stores.map(({ id, name, currency }) => ({

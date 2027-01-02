@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   ShopAccessDeniedError,
   ShopAuthenticationRequiredError,
+  ShopMfaRequiredError,
   requireShopPermission,
 } from "@/server/tenancy/shop-access";
 
@@ -39,6 +40,18 @@ export async function authorizeShop(
           401,
           "UNAUTHENTICATED",
           "Sign in to access this shop.",
+          requestId,
+        ),
+      } as const;
+    }
+
+    if (error instanceof ShopMfaRequiredError) {
+      return {
+        access: null,
+        response: errorResponse(
+          403,
+          "MFA_REQUIRED",
+          "Verify two-factor authentication to continue.",
           requestId,
         ),
       } as const;

@@ -156,6 +156,13 @@ export async function getCurrentSession() {
   };
 }
 
+export function sessionRequiresMfa(session: {
+  mfaVerifiedAt: Date | null;
+  user: { hasTotp: boolean };
+}) {
+  return session.user.hasTotp && !session.mfaVerifiedAt;
+}
+
 export async function revokeSessionToken(token: string | undefined) {
   if (!token || !SESSION_TOKEN_PATTERN.test(token)) {
     return;
