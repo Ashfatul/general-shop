@@ -33,7 +33,21 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     headers(),
   ]);
   const database = getPrismaClient();
-  const totalStores = await database.shop.count();
+  const [totalStores, publishedStores] = await Promise.all([
+    database.shop.count(),
+    database.shop.count({
+      where: {
+        reviewStatus: "APPROVED",
+        serviceStatus: "ACTIVE",
+        storefront: {
+          is: {
+            publishedAt: { not: null },
+            publishedVersion: { not: null },
+          },
+        },
+      },
+    }),
+  ]);
   const totalPages = Math.max(1, Math.ceil(totalStores / STORE_PAGE_SIZE));
   const page = Math.min(requestedPage(queryPage), totalPages);
   const stores = await database.shop.findMany({
@@ -97,6 +111,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       })}
       totalPages={totalPages}
       totalStores={totalStores}
+      publishedStores={publishedStores}
     />
   );
 }
