@@ -452,15 +452,23 @@ export function Dashboard() {
                       bn: entry.method,
                     };
                     return (
-                      <div className="donut-legend-row" key={entry.method}>
+                      <div className="donut-legend-row" key={entry.method} style={{ gap: "12px" }}>
                         <span className={`donut-swatch is-${entry.method.toLowerCase()}`} />
-                        <div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                           <strong>{isBn ? label.bn : label.en}</strong>
                           <small>
                             {entry.count} {isBn ? "লেনদেন" : "transactions"}
                           </small>
                         </div>
-                        <div style={{ marginLeft: "auto", textAlign: "right" }}>
+                        <div
+                          style={{
+                            marginLeft: "auto",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "2px",
+                            textAlign: "right",
+                          }}
+                        >
                           <strong>
                             {formatMinor(entry.amountMinor, currency, isBn ? "bn-BD" : "en-US")}
                           </strong>

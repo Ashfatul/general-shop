@@ -669,31 +669,46 @@ export function PointOfSaleManager({ shops }: { shops: ShopOption[] }) {
       <div className="pos-workspace">
         <section className="pos-catalog">
           <div className="pos-catalog-toolbar">
-            <div className="toolbar-search pos-search">
-              <Icon name="search" />
-              <input
-                aria-label={isBn ? "পণ্য খুঁজুন" : "Search products"}
-                disabled={saving}
-                maxLength={100}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={
-                  isBn
-                    ? "নাম, SKU বা বারকোড... (F2)"
-                    : "Name, SKU, or barcode... (F2)"
-                }
-                ref={searchRef}
-                value={search}
-              />
-              {search ? (
-                <button
-                  aria-label={isBn ? "মুছুন" : "Clear search"}
-                  className="pos-clear"
-                  onClick={() => setSearch("")}
-                  type="button"
-                >
-                  <Icon name="x" />
-                </button>
-              ) : null}
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%" }}>
+              <div className="toolbar-search pos-search" style={{ flex: 1, minWidth: 0 }}>
+                <Icon name="search" />
+                <input
+                  aria-label={isBn ? "পণ্য খুঁজুন" : "Search products"}
+                  disabled={saving}
+                  maxLength={100}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={
+                    isBn
+                      ? "নাম, SKU বা বারকোড... (F2)"
+                      : "Name, SKU, or barcode... (F2)"
+                  }
+                  ref={searchRef}
+                  value={search}
+                />
+                {search ? (
+                  <button
+                    aria-label={isBn ? "মুছুন" : "Clear search"}
+                    className="pos-clear"
+                    onClick={() => setSearch("")}
+                    type="button"
+                  >
+                    <Icon name="x" />
+                  </button>
+                ) : null}
+              </div>
+              <button
+                className="secondary-button"
+                disabled={cart.length === 0 || saving}
+                onClick={() => {
+                  setCart([]);
+                  setError("");
+                  setNotice("");
+                }}
+                style={{ flexShrink: 0, whiteSpace: "nowrap" }}
+                type="button"
+              >
+                {isBn ? "কার্ট খালি করুন" : "Clear cart"}
+              </button>
             </div>
             <div className="pos-filter-row">
               <button
