@@ -4787,7 +4787,7 @@ input[type="file"] {
   width: 100%;
   max-width: 1600px;
   margin-inline: auto;
-  padding: 16px 20px 28px;
+  padding: 16px 20px 16px;
 }
 
 .pos-catalog {
