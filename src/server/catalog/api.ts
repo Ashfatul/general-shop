@@ -60,9 +60,13 @@ export async function authorizeShop(
   }
 }
 
-export async function parseJsonObject(request: Request, requestId: string) {
+export async function parseJsonObject(
+  request: Request,
+  requestId: string,
+  maxBytes = 32_768,
+) {
   const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 32_768) {
+  if (contentLength > maxBytes) {
     return {
       body: null,
       response: errorResponse(

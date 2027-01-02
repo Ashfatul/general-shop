@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "@/components/icon";
 import { useLocale } from "@/components/locale-provider";
+import { Badge } from "@/components/ui";
 
 type DirectoryStore = {
   name: string;
   slug: string;
+  businessType: string | null;
+  description: string;
   hostname: string;
+  customDomain: string | null;
+  productCount: number;
+  createdAt: string;
   isPublished: boolean;
   url: string;
 };
@@ -23,6 +30,7 @@ export function SystemHome({
   totalStores: number;
 }) {
   const { locale, setLocale, t } = useLocale();
+  const isBn = locale === "bn";
   const nextLocale = locale === "en" ? "bn" : "en";
 
   return (
@@ -30,7 +38,7 @@ export function SystemHome({
       <header className="system-home-header">
         <Link aria-label={t("brand")} className="brand" href="/">
           <span aria-hidden="true" className="brand-mark">
-            {t("brand").trim().charAt(0).toUpperCase() || "S"}
+            <Icon name="store" />
           </span>
           <span className="brand-name">{t("brand")}</span>
         </Link>
@@ -41,7 +49,8 @@ export function SystemHome({
             onClick={() => setLocale(nextLocale)}
             type="button"
           >
-            {nextLocale === "bn" ? "বাংলা" : "English"}
+            <Icon name="language" />
+            <span>{nextLocale === "bn" ? "বাংলা" : "English"}</span>
           </button>
           <Link className="account-login" href="/login">
             {t("signInButton")}
@@ -72,23 +81,75 @@ export function SystemHome({
 
         {stores.length > 0 ? (
           <ul className="system-store-grid">
-            {stores.map((store) => (
-              <li className="system-store-card" key={store.slug}>
-                <div>
-                  <h3>{store.name}</h3>
-                  <p className="system-store-host">{store.hostname}</p>
-                </div>
-                {store.isPublished ? (
-                  <a className="primary-link" href={store.url}>
-                    {t("openStorefront")}
-                  </a>
-                ) : (
-                  <p className="system-store-unavailable" role="status">
-                    {t("storefrontUnavailable")}
+            {stores.map((store) => {
+              const content = (
+                <>
+                  <div className="system-store-card-top">
+                    <span aria-hidden="true" className="system-store-avatar">
+                      {store.name.slice(0, 2).toUpperCase()}
+                    </span>
+                    <Badge tone={store.isPublished ? "success" : "warning"}>
+                      {store.isPublished
+                        ? isBn
+                          ? "প্রকাশিত"
+                          : "Published"
+                        : isBn
+                          ? "অপ্রকাশিত"
+                          : "Unpublished"}
+                    </Badge>
+                  </div>
+                  <div>
+                    <h3>{store.name}</h3>
+                    <p className="system-store-host">
+                      {store.customDomain ?? store.hostname}
+                    </p>
+                  </div>
+                  <p className="system-store-description">
+                    {store.description ||
+                      (isBn
+                        ? `${store.businessType ?? "Retail"} · রিয়েল-টাইম স্টোরফ্রন্ট`
+                        : `${store.businessType ?? "Retail"} · Live storefront`)}
                   </p>
-                )}
-              </li>
-            ))}
+                  <div className="system-store-meta">
+                    <span>
+                      <Icon name="products" />
+                      {store.productCount} {isBn ? "পণ্য" : "products"}
+                    </span>
+                    <span>
+                      <Icon name="calendar" />
+                      {new Date(store.createdAt).toLocaleDateString(
+                        isBn ? "bn-BD" : "en-US",
+                      )}
+                    </span>
+                  </div>
+                  <div className="system-store-card-foot">
+                    <span className="system-store-link-label">
+                      {store.isPublished
+                        ? t("openStorefront")
+                        : t("storefrontUnavailable")}
+                      {store.isPublished ? <Icon name="arrow" /> : null}
+                    </span>
+                  </div>
+                </>
+              );
+              return (
+                <li className="system-store-card" key={store.slug}>
+                  {store.isPublished ? (
+                    <a
+                      aria-label={`${t("openStorefront")}: ${store.name}`}
+                      className="system-store-card-link"
+                      href={store.url}
+                    >
+                      {content}
+                    </a>
+                  ) : (
+                    <div className="system-store-card-link is-disabled" role="status">
+                      {content}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="system-store-empty">{t("systemStoreDirectoryEmpty")}</p>
@@ -97,9 +158,7 @@ export function SystemHome({
         {totalPages > 1 ? (
           <nav aria-label={t("systemStorePagination")} className="system-pagination">
             {currentPage > 1 ? (
-              <Link href={`/?page=${currentPage - 1}`}>
-                {t("previousPage")}
-              </Link>
+              <Link href={`/?page=${currentPage - 1}`}>{t("previousPage")}</Link>
             ) : (
               <span aria-disabled="true">{t("previousPage")}</span>
             )}
@@ -117,3 +176,5 @@ export function SystemHome({
     </main>
   );
 }
+
+

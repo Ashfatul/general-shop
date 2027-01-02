@@ -119,3 +119,44 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
   return Response.json({ category: result, requestId }, { headers: { "Cache-Control": "no-store" } });
 }
+
+export async function DELETE(request: Request, { params }: RouteContext) {
+  const requestId = randomUUID();
+  if (!hasSameOrigin(request)) {
+    return errorResponse(403, "FORBIDDEN", "This request must come from the same origin.", requestId);
+  }
+  const { shopId, categoryId } = await params;
+  if (!UUID_PATTERN.test(shopId) || !UUID_PATTERN.test(categoryId)) {
+    return errorResponse(404, "NOT_FOUND", "The requested category is unavailable.", requestId);
+  }
+  const authorization = await authorizeShop(shopId, "catalog.write", requestId);
+  if (authorization.response) return authorization.response;
+
+  const database = getPrismaClient();
+  const category = await database.category.findFirst({
+    where: { id: categoryId, shopId, archivedAt: null },
+    select: { id: true },
+  });
+  if (!category) {
+    return errorResponse(404, "NOT_FOUND", "The requested category is unavailable.", requestId);
+  }
+  await database.$transaction(async (transaction) => {
+    await transaction.category.update({
+      where: { id: categoryId },
+      data: { archivedAt: new Date() },
+    });
+    await transaction.auditEvent.create({
+      data: {
+        shopId,
+        actorId: authorization.access.userId,
+        action: "catalog.category.archived",
+        resourceType: "category",
+        resourceId: categoryId,
+        reason: "Shop member archived a catalog category.",
+        requestId,
+        metadata: {},
+      },
+    });
+  });
+  return Response.json({ deleted: true, requestId }, { headers: { "Cache-Control": "no-store" } });
+}

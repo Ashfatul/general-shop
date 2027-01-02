@@ -1,8 +1,19 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { useLocale } from "@/components/locale-provider";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  InlineNotice,
+  PageHeader,
+  SearchableSelect,
+  SkeletonForm,
+} from "@/components/ui";
+import { useActiveShopId } from "@/components/workspace-provider";
 
 type StoreOption = { id: string; name: string };
 
@@ -131,11 +142,12 @@ function platformUrl(hostname: string) {
 
 export function StorefrontProfileManager({ stores }: { stores: StoreOption[] }) {
   const { locale, t } = useLocale();
-  const [shopId, setShopId] = useState(stores[0]?.id ?? "");
+  const isBn = locale === "bn";
+  const [shopId, selectShop] = useActiveShopId(stores);
   const [shop, setShop] = useState<ShopState | null>(null);
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [draft, setDraft] = useState<DraftState | null>(null);
-  const [loading, setLoading] = useState(Boolean(stores.length));
+  const [loading, setLoading] = useState(Boolean(shopId));
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [unpublishing, setUnpublishing] = useState(false);
@@ -146,51 +158,41 @@ export function StorefrontProfileManager({ stores }: { stores: StoreOption[] }) 
   >([]);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (!shopId) {
+      setLoading(false);
       return;
     }
-
-    const controller = new AbortController();
-
-    async function loadProfile() {
-      setLoading(true);
-      setError("");
-      setFieldErrors([]);
-      setNotice("");
-      setProfile(null);
-      setDraft(null);
-      try {
-        const response = await fetch(`/api/v1/shops/${shopId}/storefront-profile`, {
-          cache: "no-store",
-          credentials: "same-origin",
-          signal: controller.signal,
-        });
-        const result = (await response.json()) as ProfileResponse;
-        if (!response.ok || !result.profile || !result.shop) {
-          throw new Error(result.error?.message ?? t("storefrontLoadFailed"));
-        }
-        setShop(result.shop);
-        setProfile(result.profile);
-        setDraft(draftFromProfile(result.profile));
-      } catch (loadError) {
-        if (!controller.signal.aborted) {
-          setError(
-            loadError instanceof Error
-              ? loadError.message
-              : t("storefrontLoadFailed"),
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+    setLoading(true);
+    setError("");
+    setFieldErrors([]);
+    setNotice("");
+    setProfile(null);
+    setDraft(null);
+    try {
+      const response = await fetch(`/api/v1/shops/${shopId}/storefront-profile`, {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const result = (await response.json()) as ProfileResponse;
+      if (!response.ok || !result.profile || !result.shop) {
+        throw new Error(result.error?.message ?? t("storefrontLoadFailed"));
       }
+      setShop(result.shop);
+      setProfile(result.profile);
+      setDraft(draftFromProfile(result.profile));
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error ? loadError.message : t("storefrontLoadFailed"),
+      );
+    } finally {
+      setLoading(false);
     }
+  }, [shopId, t]);
 
-    void loadProfile();
-    return () => controller.abort();
-  }, [reloadKey, shopId, t]);
+  useEffect(() => {
+    void load();
+  }, [load, reloadKey]);
 
   function updateDraft(patch: Partial<DraftState>) {
     setDraft((current) => (current ? { ...current, ...patch } : current));
@@ -202,10 +204,7 @@ export function StorefrontProfileManager({ stores }: { stores: StoreOption[] }) 
       const existing = current.hours[day] ?? { open: "09:00", close: "21:00" };
       return {
         ...current,
-        hours: {
-          ...current.hours,
-          [day]: { ...existing, ...patch },
-        },
+        hours: { ...current.hours, [day]: { ...existing, ...patch } },
       };
     });
   }
@@ -245,7 +244,6 @@ export function StorefrontProfileManager({ stores }: { stores: StoreOption[] }) 
     setError("");
     setFieldErrors([]);
     setNotice("");
-
     try {
       const response = await fetch(`/api/v1/shops/${shopId}/storefront-profile`, {
         method: "PATCH",
@@ -296,15 +294,11 @@ export function StorefrontProfileManager({ stores }: { stores: StoreOption[] }) 
     setError("");
     setFieldErrors([]);
     setNotice("");
-
     try {
-      const response = await fetch(
-        `/api/v1/shops/${shopId}/storefront-profile/publish`,
-        {
-          method: "POST",
-          credentials: "same-origin",
-        },
-      );
+      const response = await fetch(`/api/v1/shops/${shopId}/storefront-profile/publish`, {
+        method: "POST",
+        credentials: "same-origin",
+      });
       const result = (await response.json()) as ProfileResponse;
       if (!response.ok || !result.profile || !result.shop) {
         setError(result.error?.message ?? t("storefrontRequestFailed"));
@@ -327,15 +321,11 @@ export function StorefrontProfileManager({ stores }: { stores: StoreOption[] }) 
     setError("");
     setFieldErrors([]);
     setNotice("");
-
     try {
-      const response = await fetch(
-        `/api/v1/shops/${shopId}/storefront-profile/unpublish`,
-        {
-          method: "POST",
-          credentials: "same-origin",
-        },
-      );
+      const response = await fetch(`/api/v1/shops/${shopId}/storefront-profile/unpublish`, {
+        method: "POST",
+        credentials: "same-origin",
+      });
       const result = (await response.json()) as ProfileResponse;
       if (!response.ok || !result.profile || !result.shop) {
         setError(result.error?.message ?? t("storefrontRequestFailed"));
@@ -352,435 +342,452 @@ export function StorefrontProfileManager({ stores }: { stores: StoreOption[] }) 
     }
   }
 
+  if (stores.length === 0) {
+    return (
+      <section className="page-stack">
+        <PageHeader
+          eyebrow={t("storefront")}
+          title={t("storefrontProfileTitle")}
+          subtitle={t("storefrontProfileIntro")}
+        />
+        <div className="panel">
+          <EmptyState
+            icon="store"
+            title={t("storefrontNoStores")}
+            action={
+              <Link className="primary-button" href="/onboarding">
+                <Icon className="button-icon" name="plus" />
+                <span>{t("createStoreButton")}</span>
+              </Link>
+            }
+          />
+        </div>
+      </section>
+    );
+  }
+
   const isPublished = Boolean(profile?.isPublished);
 
   return (
-    <section className="store-setup-page storefront-profile-page">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">{t("storefront")}</p>
-          <h1>{t("storefrontProfileTitle")}</h1>
-          <p className="page-intro">{t("storefrontProfileIntro")}</p>
-        </div>
-      </div>
+    <section className="page-stack">
+      <PageHeader
+        eyebrow={t("storefront")}
+        title={t("storefrontProfileTitle")}
+        subtitle={t("storefrontProfileIntro")}
+        actions={
+          stores.length > 1 ? (
+            <SearchableSelect
+              onChange={selectShop}
+              options={stores.map((store) => ({ value: store.id, label: store.name }))}
+              value={shopId}
+            />
+          ) : null
+        }
+      />
 
-      {stores.length === 0 ? (
-        <div className="store-setup-card">
-          <p>{t("storefrontNoStores")}</p>
-          <Link className="primary-link" href="/onboarding">
-            {t("createStoreButton")}
-          </Link>
-        </div>
-      ) : (
-        <>
-          {stores.length > 1 ? (
-            <label className="domain-store-select">
-              <span>{t("storefrontChooseStore")}</span>
-              <select
-                onChange={(event) => setShopId(event.target.value)}
-                value={shopId}
-              >
-                {stores.map((store) => (
-                  <option key={store.id} value={store.id}>
-                    {store.name}
-                  </option>
+      {error ? (
+        <div className="panel">
+          <InlineNotice kind="error">
+            {error}
+            {fieldErrors.length > 0 ? (
+              <ul className="field-error-list">
+                {fieldErrors.map((fieldError) => (
+                  <li key={`${fieldError.field}-${fieldError.message}`}>
+                    {fieldError.field}: {fieldError.message}
+                  </li>
                 ))}
-              </select>
-            </label>
-          ) : null}
+              </ul>
+            ) : null}
+          </InlineNotice>
+        </div>
+      ) : null}
+      {notice ? <InlineNotice>{notice}</InlineNotice> : null}
 
-          {error ? (
-            <div className="form-error" role="alert">
-              <p>{error}</p>
-              {fieldErrors.length > 0 ? (
-                <ul>
+      {loading ? (
+        <div className="panel">
+          <SkeletonForm rows={7} />
+        </div>
+      ) : !profile && error ? (
+        <div className="panel">
+          <EmptyState
+            icon="alert"
+            title={t("storefrontLoadFailed")}
+            action={
+              <Button
+                icon="refresh"
+                onClick={() => setReloadKey((current) => current + 1)}
+                variant="secondary"
+              >
+                {t("storefrontRetry")}
+              </Button>
+            }
+          />
+        </div>
+      ) : profile && draft && shop ? (
+        <>
+          <div className="panel storefront-status-card">
+            <div className="storefront-status-main">
+              <span className="stat-icon is-primary">
+                <Icon name="storefront" />
+              </span>
+              <div>
+                <h3>{draft.displayName || shop.name}</h3>
+                <p>
+                  {shop.platformHostname}
+                  {profile.publishedAt
+                    ? ` · ${t("storefrontPublishedAt")}: ${new Date(
+                        profile.publishedAt,
+                      ).toLocaleString(locale === "bn" ? "bn-BD" : "en-BD")}`
+                    : ""}
+                </p>
+                <div className="badge-row">
+                  <Badge tone={isPublished ? "success" : "warning"}>
+                    {t(
+                      isPublished
+                        ? "storefrontStatusPublished"
+                        : "storefrontStatusDraft",
+                    )}
+                  </Badge>
+                  {isPublished && profile.hasUnpublishedChanges ? (
+                    <Badge tone="warning">{t("storefrontStatusChanges")}</Badge>
+                  ) : null}
+                  <Badge tone={statusToneForReview(shop.reviewStatus)}>
+                    {shop.reviewStatus}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+            <div className="storefront-status-actions">
+              {isPublished ? (
+                <a
+                  className="secondary-button"
+                  href={platformUrl(shop.platformHostname)}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  <Icon className="button-icon" name="arrow" />
+                  <span>{t("storefrontOpenPublished")}</span>
+                </a>
+              ) : null}
+              {isPublished ? (
+                <Button
+                  busy={unpublishing}
+                  disabled={saving || publishing}
+                  icon="x"
+                  onClick={() => void unpublishStorefront()}
+                  variant="secondary"
+                >
+                  {unpublishing
+                    ? t("storefrontUnpublishing")
+                    : t("storefrontUnpublish")}
+                </Button>
+              ) : null}
+              {!isPublished || profile.hasUnpublishedChanges ? (
+                <Button
+                  busy={publishing}
+                  disabled={saving || !shop.canPublish}
+                  icon="upload"
+                  onClick={() => void publishStorefront()}
+                  title={shop.canPublish ? undefined : t("storefrontNotEligible")}
+                >
+                  {publishing ? t("storefrontPublishing") : t("storefrontPublish")}
+                </Button>
+              ) : null}
+            </div>
+            {!shop.canPublish ? (
+              <p className="domain-help">{t("storefrontNotEligible")}</p>
+            ) : null}
+          </div>
+
+          <form className="panel settings-form" onSubmit={saveDraft}>
+            <div className="settings-panel-head">
+              <div>
+                <h3>{isBn ? "স্টোরফ্রন্ট প্রোফাইল" : "Storefront profile"}</h3>
+                <p>
+                  {isBn
+                    ? "পাবলিক স্টোরফ্রন্টে দেখানো তথ্য, সময়সূচি ও নীতিমালা সম্পাদনা করুন।"
+                    : "Edit the details, hours, and policies shown on your public storefront."}
+                </p>
+              </div>
+            </div>
+
+            <div className="field-grid">
+              <div className="field">
+                <label htmlFor="storefront-display-name">
+                  {t("storefrontDisplayName")}
+                </label>
+                <input
+                  id="storefront-display-name"
+                  maxLength={100}
+                  minLength={2}
+                  onChange={(event) => updateDraft({ displayName: event.target.value })}
+                  required
+                  value={draft.displayName}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="storefront-theme">{t("storefrontTheme")}</label>
+                <select
+                  id="storefront-theme"
+                  onChange={(event) =>
+                    updateDraft({
+                      themeToken: event.target.value as StorefrontThemeToken,
+                    })
+                  }
+                  value={draft.themeToken}
+                >
+                  {themes.map((theme) => (
+                    <option key={theme} value={theme}>
+                      {t(themeMessages[theme])}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="storefront-contact-phone">
+                  {t("storefrontContactPhone")}
+                </label>
+                <input
+                  autoComplete="tel"
+                  id="storefront-contact-phone"
+                  maxLength={32}
+                  onChange={(event) => updateDraft({ contactPhone: event.target.value })}
+                  value={draft.contactPhone}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="storefront-contact-email">
+                  {t("storefrontContactEmail")}
+                </label>
+                <input
+                  autoComplete="email"
+                  id="storefront-contact-email"
+                  maxLength={254}
+                  onChange={(event) => updateDraft({ contactEmail: event.target.value })}
+                  type="email"
+                  value={draft.contactEmail}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="storefront-contact-address">
+                  {t("storefrontContactAddress")}
+                </label>
+                <input
+                  autoComplete="street-address"
+                  id="storefront-contact-address"
+                  maxLength={300}
+                  onChange={(event) => updateDraft({ contactAddress: event.target.value })}
+                  value={draft.contactAddress}
+                />
+              </div>
+              <div className="field">
+                <span className="field-label">{isBn ? "ক্যাটালগ দেখান" : "Catalog visibility"}</span>
+                <label className="toggle-row storefront-checkbox-field" htmlFor="storefront-catalog-visible">
+                  <input
+                    checked={draft.catalogVisible}
+                    id="storefront-catalog-visible"
+                    onChange={(event) =>
+                      updateDraft({ catalogVisible: event.target.checked })
+                    }
+                    type="checkbox"
+                  />
+                  <span>{t("storefrontCatalogVisible")}</span>
+                </label>
+                <span className="field-help">{t("storefrontCatalogVisibleHelp")}</span>
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="storefront-story">{t("storefrontStory")}</label>
+              <textarea
+                id="storefront-story"
+                maxLength={2000}
+                onChange={(event) => updateDraft({ story: event.target.value })}
+                rows={4}
+                value={draft.story}
+              />
+            </div>
+
+            <fieldset className="storefront-hours-fieldset">
+              <legend>{t("storefrontHours")}</legend>
+              <div className="storefront-hours-list">
+                {orderedDays.map((day) => {
+                  const entry = draft.hours[day];
+                  const weekday = new Intl.DateTimeFormat(
+                    locale === "bn" ? "bn-BD" : "en-US",
+                    { weekday: "long", timeZone: "UTC" },
+                  ).format(new Date(Date.UTC(2024, 0, 7 + weekdayNumbers[day])));
+                  return (
+                    <div className="storefront-hours-row" key={day}>
+                      <strong>{weekday}</strong>
+                      <label>
+                        <input
+                          checked={entry !== null}
+                          onChange={(event) => toggleDay(day, event.target.checked)}
+                          type="checkbox"
+                        />
+                        <span>{t("storefrontOpenDay")}</span>
+                      </label>
+                      <label>
+                        <span>{t("storefrontOpens")}</span>
+                        <input
+                          disabled={entry === null}
+                          onChange={(event) => updateHours(day, { open: event.target.value })}
+                          type="time"
+                          value={entry?.open ?? "09:00"}
+                        />
+                      </label>
+                      <label>
+                        <span>{t("storefrontCloses")}</span>
+                        <input
+                          disabled={entry === null}
+                          onChange={(event) => updateHours(day, { close: event.target.value })}
+                          type="time"
+                          value={entry?.close ?? "21:00"}
+                        />
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <div className="field-grid">
+              <div className="field">
+                <label htmlFor="storefront-delivery-policy">
+                  {t("storefrontDeliveryPolicy")}
+                </label>
+                <textarea
+                  id="storefront-delivery-policy"
+                  maxLength={1000}
+                  onChange={(event) => updateDraft({ deliveryPolicy: event.target.value })}
+                  rows={3}
+                  value={draft.deliveryPolicy}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="storefront-return-policy">
+                  {t("storefrontReturnPolicy")}
+                </label>
+                <textarea
+                  id="storefront-return-policy"
+                  maxLength={1000}
+                  onChange={(event) => updateDraft({ returnPolicy: event.target.value })}
+                  rows={3}
+                  value={draft.returnPolicy}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="storefront-privacy-policy">
+                  {t("storefrontPrivacyPolicy")}
+                </label>
+                <textarea
+                  id="storefront-privacy-policy"
+                  maxLength={1000}
+                  onChange={(event) => updateDraft({ privacyPolicy: event.target.value })}
+                  rows={3}
+                  value={draft.privacyPolicy}
+                />
+              </div>
+            </div>
+
+            <fieldset className="storefront-links-fieldset">
+              <legend>{t("storefrontSocialLinks")}</legend>
+              {draft.socialLinks.length === 0 ? (
+                <p className="field-help">
+                  {isBn
+                    ? "কোনো সোশ্যাল লিঙ্ক নেই। নিচ থেকে যোগ করুন।"
+                    : "No social links yet. Add one below."}
+                </p>
+              ) : null}
+              {draft.socialLinks.map((link, index) => (
+                <div className="storefront-link-row" key={`link-${index}`}>
+                  <label className="field">
+                    <span>{t("storefrontLinkLabel")}</span>
+                    <input
+                      maxLength={40}
+                      onChange={(event) =>
+                        updateSocialLink(index, { label: event.target.value })
+                      }
+                      value={link.label}
+                    />
+                  </label>
+                  <label className="field">
+                    <span>{t("storefrontLinkUrl")}</span>
+                    <input
+                      maxLength={500}
+                      onChange={(event) =>
+                        updateSocialLink(index, { url: event.target.value })
+                      }
+                      placeholder="https://"
+                      type="url"
+                      value={link.url}
+                    />
+                  </label>
+                  <Button
+                    icon="trash"
+                    onClick={() =>
+                      updateDraft({
+                        socialLinks: draft.socialLinks.filter(
+                          (_, linkIndex) => linkIndex !== index,
+                        ),
+                      })
+                    }
+                    variant="ghost"
+                  >
+                    {t("storefrontRemoveLink")}
+                  </Button>
+                </div>
+              ))}
+              {draft.socialLinks.length < 5 ? (
+                <Button
+                  icon="plus"
+                  onClick={() =>
+                    updateDraft({
+                      socialLinks: [...draft.socialLinks, { label: "", url: "" }],
+                    })
+                  }
+                  variant="secondary"
+                >
+                  {t("storefrontAddLink")}
+                </Button>
+              ) : null}
+            </fieldset>
+
+            {fieldErrors.length > 0 ? (
+              <InlineNotice kind="error">
+                <ul className="field-error-list">
                   {fieldErrors.map((fieldError) => (
                     <li key={`${fieldError.field}-${fieldError.message}`}>
                       {fieldError.field}: {fieldError.message}
                     </li>
                   ))}
                 </ul>
-              ) : null}
-            </div>
-          ) : null}
-          {notice ? (
-            <p className="domain-notice" role="status">
-              {notice}
-            </p>
-          ) : null}
+              </InlineNotice>
+            ) : null}
 
-          {loading ? (
-            <div className="store-setup-card">
-              <p>{t("storefrontLoading")}</p>
-            </div>
-          ) : !profile && error ? (
-            <div className="store-setup-card">
-              <button
-                className="secondary-button"
-                onClick={() => setReloadKey((current) => current + 1)}
-                type="button"
+            <div className="form-actions">
+              <Button
+                busy={saving}
+                disabled={publishing || unpublishing}
+                icon="save"
+                type="submit"
               >
-                {t("storefrontRetry")}
-              </button>
+                {saving ? t("storefrontSavingDraft") : t("storefrontSaveDraft")}
+              </Button>
             </div>
-          ) : profile && draft && shop ? (
-            <>
-              <div className="store-setup-card storefront-status-card">
-                <div>
-                  <h2>{draft.displayName || shop.name}</h2>
-                  <p>
-                    {shop.platformHostname}
-                    {profile.publishedAt
-                      ? ` · ${t("storefrontPublishedAt")}: ${new Date(
-                          profile.publishedAt,
-                        ).toLocaleString(locale === "bn" ? "bn-BD" : "en-BD")}`
-                      : ""}
-                  </p>
-                </div>
-                <div className="storefront-status-actions">
-                  <div className="storefront-badges">
-                    <span
-                      className={`domain-state ${isPublished ? "is-active" : ""}`}
-                    >
-                      {t(
-                        isPublished
-                          ? "storefrontStatusPublished"
-                          : "storefrontStatusDraft",
-                      )}
-                    </span>
-                    {isPublished && profile.hasUnpublishedChanges ? (
-                      <span className="domain-state is-failed">
-                        {t("storefrontStatusChanges")}
-                      </span>
-                    ) : null}
-                  </div>
-                  {isPublished ? (
-                    <a
-                      className="secondary-button"
-                      href={platformUrl(shop.platformHostname)}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      {t("storefrontOpenPublished")}
-                    </a>
-                  ) : null}
-                  {isPublished ? (
-                    <button
-                      className="secondary-button"
-                      disabled={unpublishing || saving || publishing}
-                      onClick={() => void unpublishStorefront()}
-                      type="button"
-                    >
-                      {unpublishing
-                        ? t("storefrontUnpublishing")
-                        : t("storefrontUnpublish")}
-                    </button>
-                  ) : null}
-                  {!isPublished || profile.hasUnpublishedChanges ? (
-                    <button
-                      className="primary-button"
-                      disabled={publishing || saving || !shop.canPublish}
-                      onClick={() => void publishStorefront()}
-                      title={
-                        shop.canPublish
-                          ? undefined
-                          : t("storefrontNotEligible")
-                      }
-                      type="button"
-                    >
-                      {publishing
-                        ? t("storefrontPublishing")
-                        : t("storefrontPublish")}
-                    </button>
-                  ) : null}
-                </div>
-                {!shop.canPublish ? (
-                  <p className="domain-help">{t("storefrontNotEligible")}</p>
-                ) : null}
-              </div>
-
-              <form
-                className="store-setup-card storefront-profile-form"
-                onSubmit={saveDraft}
-              >
-                <div className="store-form-fields">
-                  <div className="store-field">
-                    <label htmlFor="storefront-display-name">
-                      {t("storefrontDisplayName")}
-                    </label>
-                    <input
-                      id="storefront-display-name"
-                      maxLength={100}
-                      minLength={2}
-                      onChange={(event) =>
-                        updateDraft({ displayName: event.target.value })
-                      }
-                      required
-                      value={draft.displayName}
-                    />
-                  </div>
-                  <div className="store-field">
-                    <label htmlFor="storefront-theme">
-                      {t("storefrontTheme")}
-                    </label>
-                    <select
-                      id="storefront-theme"
-                      onChange={(event) =>
-                        updateDraft({
-                          themeToken: event.target.value as StorefrontThemeToken,
-                        })
-                      }
-                      value={draft.themeToken}
-                    >
-                      {themes.map((theme) => (
-                        <option key={theme} value={theme}>
-                          {t(themeMessages[theme])}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="store-field">
-                    <label htmlFor="storefront-contact-phone">
-                      {t("storefrontContactPhone")}
-                    </label>
-                    <input
-                      autoComplete="tel"
-                      id="storefront-contact-phone"
-                      maxLength={32}
-                      onChange={(event) =>
-                        updateDraft({ contactPhone: event.target.value })
-                      }
-                      value={draft.contactPhone}
-                    />
-                  </div>
-                  <div className="store-field">
-                    <label htmlFor="storefront-contact-email">
-                      {t("storefrontContactEmail")}
-                    </label>
-                    <input
-                      autoComplete="email"
-                      id="storefront-contact-email"
-                      maxLength={254}
-                      onChange={(event) =>
-                        updateDraft({ contactEmail: event.target.value })
-                      }
-                      type="email"
-                      value={draft.contactEmail}
-                    />
-                  </div>
-                  <div className="store-field">
-                    <label htmlFor="storefront-contact-address">
-                      {t("storefrontContactAddress")}
-                    </label>
-                    <input
-                      autoComplete="street-address"
-                      id="storefront-contact-address"
-                      maxLength={300}
-                      onChange={(event) =>
-                        updateDraft({ contactAddress: event.target.value })
-                      }
-                      value={draft.contactAddress}
-                    />
-                  </div>
-                  <div className="store-field storefront-checkbox-field">
-                    <label htmlFor="storefront-catalog-visible">
-                      <input
-                        checked={draft.catalogVisible}
-                        id="storefront-catalog-visible"
-                        onChange={(event) =>
-                          updateDraft({ catalogVisible: event.target.checked })
-                        }
-                        type="checkbox"
-                      />
-                      <span>{t("storefrontCatalogVisible")}</span>
-                    </label>
-                    <span className="field-help">
-                      {t("storefrontCatalogVisibleHelp")}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="store-field">
-                  <label htmlFor="storefront-story">{t("storefrontStory")}</label>
-                  <textarea
-                    id="storefront-story"
-                    maxLength={2000}
-                    onChange={(event) => updateDraft({ story: event.target.value })}
-                    rows={4}
-                    value={draft.story}
-                  />
-                </div>
-
-                <fieldset className="storefront-hours-fieldset">
-                  <legend>{t("storefrontHours")}</legend>
-                  <div className="storefront-hours-list">
-                    {orderedDays.map((day) => {
-                      const entry = draft.hours[day];
-                      const weekday = new Intl.DateTimeFormat(
-                        locale === "bn" ? "bn-BD" : "en-US",
-                        { weekday: "long", timeZone: "UTC" },
-                      ).format(
-                        new Date(Date.UTC(2024, 0, 7 + weekdayNumbers[day])),
-                      );
-                      return (
-                        <div className="storefront-hours-row" key={day}>
-                          <strong>{weekday}</strong>
-                          <label>
-                            <input
-                              checked={entry !== null}
-                              onChange={(event) =>
-                                toggleDay(day, event.target.checked)
-                              }
-                              type="checkbox"
-                            />
-                            <span>{t("storefrontOpenDay")}</span>
-                          </label>
-                          <label>
-                            <span>{t("storefrontOpens")}</span>
-                            <input
-                              disabled={entry === null}
-                              onChange={(event) =>
-                                updateHours(day, { open: event.target.value })
-                              }
-                              type="time"
-                              value={entry?.open ?? "09:00"}
-                            />
-                          </label>
-                          <label>
-                            <span>{t("storefrontCloses")}</span>
-                            <input
-                              disabled={entry === null}
-                              onChange={(event) =>
-                                updateHours(day, { close: event.target.value })
-                              }
-                              type="time"
-                              value={entry?.close ?? "21:00"}
-                            />
-                          </label>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-
-                <div className="store-form-fields">
-                  <div className="store-field">
-                    <label htmlFor="storefront-delivery-policy">
-                      {t("storefrontDeliveryPolicy")}
-                    </label>
-                    <textarea
-                      id="storefront-delivery-policy"
-                      maxLength={1000}
-                      onChange={(event) =>
-                        updateDraft({ deliveryPolicy: event.target.value })
-                      }
-                      rows={3}
-                      value={draft.deliveryPolicy}
-                    />
-                  </div>
-                  <div className="store-field">
-                    <label htmlFor="storefront-return-policy">
-                      {t("storefrontReturnPolicy")}
-                    </label>
-                    <textarea
-                      id="storefront-return-policy"
-                      maxLength={1000}
-                      onChange={(event) =>
-                        updateDraft({ returnPolicy: event.target.value })
-                      }
-                      rows={3}
-                      value={draft.returnPolicy}
-                    />
-                  </div>
-                  <div className="store-field">
-                    <label htmlFor="storefront-privacy-policy">
-                      {t("storefrontPrivacyPolicy")}
-                    </label>
-                    <textarea
-                      id="storefront-privacy-policy"
-                      maxLength={1000}
-                      onChange={(event) =>
-                        updateDraft({ privacyPolicy: event.target.value })
-                      }
-                      rows={3}
-                      value={draft.privacyPolicy}
-                    />
-                  </div>
-                </div>
-
-                <fieldset className="storefront-links-fieldset">
-                  <legend>{t("storefrontSocialLinks")}</legend>
-                  {draft.socialLinks.map((link, index) => (
-                    <div className="storefront-link-row" key={`link-${index}`}>
-                      <label>
-                        <span>{t("storefrontLinkLabel")}</span>
-                        <input
-                          maxLength={40}
-                          onChange={(event) =>
-                            updateSocialLink(index, { label: event.target.value })
-                          }
-                          value={link.label}
-                        />
-                      </label>
-                      <label>
-                        <span>{t("storefrontLinkUrl")}</span>
-                        <input
-                          maxLength={500}
-                          onChange={(event) =>
-                            updateSocialLink(index, { url: event.target.value })
-                          }
-                          placeholder="https://"
-                          type="url"
-                          value={link.url}
-                        />
-                      </label>
-                      <button
-                        className="secondary-button"
-                        onClick={() =>
-                          updateDraft({
-                            socialLinks: draft.socialLinks.filter(
-                              (_, linkIndex) => linkIndex !== index,
-                            ),
-                          })
-                        }
-                        type="button"
-                      >
-                        {t("storefrontRemoveLink")}
-                      </button>
-                    </div>
-                  ))}
-                  {draft.socialLinks.length < 5 ? (
-                    <button
-                      className="secondary-button"
-                      onClick={() =>
-                        updateDraft({
-                          socialLinks: [
-                            ...draft.socialLinks,
-                            { label: "", url: "" },
-                          ],
-                        })
-                      }
-                      type="button"
-                    >
-                      {t("storefrontAddLink")}
-                    </button>
-                  ) : null}
-                </fieldset>
-
-                <div className="storefront-form-actions">
-                  <button
-                    className="primary-button"
-                    disabled={saving || publishing || unpublishing}
-                    type="submit"
-                  >
-                    {saving ? t("storefrontSavingDraft") : t("storefrontSaveDraft")}
-                  </button>
-                </div>
-              </form>
-            </>
-          ) : null}
+          </form>
         </>
-      )}
+      ) : null}
     </section>
   );
+}
+
+function statusToneForReview(status: string): "success" | "warning" | "danger" | "neutral" | "info" {
+  if (status === "APPROVED") return "success";
+  if (status === "REJECTED") return "danger";
+  if (status === "PENDING" || status === "CHANGES_REQUESTED" || status === "DRAFT") {
+    return "warning";
+  }
+  return "neutral";
 }

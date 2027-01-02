@@ -2,69 +2,96 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale } from "@/components/locale-provider";
+import { useWorkspace } from "@/components/workspace-provider";
 import { Icon, type IconName } from "@/components/icon";
-import type { MessageKey } from "@/i18n/messages";
 import { appName } from "@/config/app";
 
-const navigation: { href: string; label: MessageKey; icon: IconName }[] = [
-  { href: "/", label: "home", icon: "home" },
-  { href: "/sell", label: "sell", icon: "sell" },
-  { href: "/orders", label: "orders", icon: "orders" },
-  { href: "/products", label: "products", icon: "products" },
-  { href: "/inventory", label: "inventory", icon: "inventory" },
-  { href: "/customers", label: "customers", icon: "customers" },
-  { href: "/purchases", label: "purchases", icon: "purchases" },
-  { href: "/reports", label: "reports", icon: "reports" },
-  { href: "/storefront", label: "storefront", icon: "storefront" },
-  { href: "/billing", label: "billing", icon: "billing" },
-  { href: "/settings/security", label: "securitySettingsNav", icon: "settings" },
-  { href: "/settings/roles", label: "settings", icon: "settings" },
+type NavItem = {
+  href: string;
+  en: string;
+  bn: string;
+  icon: IconName;
+  platformOnly?: boolean;
+};
+
+type NavGroup = {
+  en: string;
+  bn: string;
+  items: NavItem[];
+};
+
+const navigationGroups: NavGroup[] = [
+  {
+    en: "Overview",
+    bn: "সারসংক্ষেপ",
+    items: [{ href: "/dashboard", en: "Dashboard", bn: "ড্যাশবোর্ড", icon: "dashboard" }],
+  },
+  {
+    en: "Operations",
+    bn: "পরিচালনা",
+    items: [
+      { href: "/sell", en: "Point of Sale", bn: "বিক্রয়", icon: "sell" },
+      { href: "/orders", en: "Orders", bn: "অর্ডার", icon: "orders" },
+      { href: "/products", en: "Products", bn: "পণ্য", icon: "products" },
+      { href: "/categories", en: "Categories", bn: "ক্যাটাগরি", icon: "categories" },
+      { href: "/inventory", en: "Inventory", bn: "স্টক", icon: "inventory" },
+      { href: "/purchases", en: "Purchases", bn: "ক্রয়", icon: "purchases" },
+    ],
+  },
+  {
+    en: "People",
+    bn: "মানুষ",
+    items: [
+      { href: "/customers", en: "Customers", bn: "গ্রাহক", icon: "customers" },
+      { href: "/staff", en: "Staff & HR", bn: "কর্মী ও এইচআর", icon: "staff" },
+    ],
+  },
+  {
+    en: "Insights",
+    bn: "বিশ্লেষণ",
+    items: [{ href: "/reports", en: "Reports", bn: "রিপোর্ট", icon: "reports" }],
+  },
+  {
+    en: "Store",
+    bn: "স্টোর",
+    items: [
+      { href: "/storefront", en: "Storefront", bn: "স্টোরফ্রন্ট", icon: "storefront" },
+      { href: "/billing", en: "Billing", bn: "বিলিং", icon: "billing" },
+      { href: "/settings", en: "Settings", bn: "সেটিংস", icon: "settings" },
+    ],
+  },
+  {
+    en: "Platform",
+    bn: "প্ল্যাটফর্ম",
+    items: [
+      { href: "/platform/stores", en: "Stores", bn: "স্টোর তালিকা", icon: "store", platformOnly: true },
+      { href: "/platform/permissions", en: "Permissions", bn: "পারমিশন", icon: "shield", platformOnly: true },
+    ],
+  },
 ];
 
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  if (href === "/dashboard") return pathname === "/dashboard" || pathname === "/";
+  if (href === "/settings") return pathname.startsWith("/settings");
+  if (href === "/products") {
+    return pathname === "/products" || pathname.startsWith("/products/");
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function Brand() {
-  const { t } = useLocale();
+function Brand({ compact = false }: { compact?: boolean }) {
+  const { locale } = useLocale();
   const initial = appName.trim().charAt(0).toUpperCase() || "S";
-
   return (
-    <Link aria-label={t("brand")} className="brand" href="/">
+    <Link aria-label={appName} className={`brand${compact ? " brand-compact" : ""}`} href="/">
       <span aria-hidden="true" className="brand-mark">
         {initial}
       </span>
-      <span className="brand-name">{t("brand")}</span>
-    </Link>
-  );
-}
-
-function NavigationLink({
-  href,
-  label,
-  icon,
-  active,
-  onNavigate,
-}: {
-  href: string;
-  label: MessageKey;
-  icon: IconName;
-  active: boolean;
-  onNavigate?: () => void;
-}) {
-  const { t } = useLocale();
-
-  return (
-    <Link
-      aria-current={active ? "page" : undefined}
-      className={`nav-link${active ? " is-active" : ""}`}
-      href={href}
-      onClick={onNavigate}
-    >
-      <Icon className="nav-icon" name={icon} />
-      <span>{t(label)}</span>
+      {!compact ? (
+        <span className="brand-name">{locale === "bn" ? "জেনারেল শপ" : appName}</span>
+      ) : null}
     </Link>
   );
 }
@@ -72,7 +99,6 @@ function NavigationLink({
 function LanguageSwitcher() {
   const { locale, setLocale, t } = useLocale();
   const nextLocale = locale === "en" ? "bn" : "en";
-
   return (
     <button
       aria-label={`${t("language")}: ${nextLocale === "bn" ? "বাংলা" : "English"}`}
@@ -86,120 +112,301 @@ function LanguageSwitcher() {
   );
 }
 
-export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [account, setAccount] = useState<
-    | { status: "checking" | "anonymous" | "error" }
-    | { status: "authenticated"; email: string }
-  >({ status: "checking" });
-  const [signingOut, setSigningOut] = useState(false);
-  const [accountError, setAccountError] = useState("");
-  const { t } = useLocale();
-  const primaryNavigation = navigation.slice(0, 3);
-  const moreNavigation = navigation.slice(3);
+function WorkspaceSwitcher() {
+  const { locale } = useLocale();
+  const { account, activeShop, activeShopId, setActiveShopId } = useWorkspace();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const isBn = locale === "bn";
+  const stores = account?.stores ?? [];
+  const filtered = stores.filter((store) =>
+    store.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
 
   useEffect(() => {
-    if (pathname === "/") {
-      return;
-    }
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
-    const controller = new AbortController();
+  return (
+    <div className="workspace-switcher" ref={wrapperRef}>
+      <button
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className="workspace-card"
+        onClick={() => setOpen((current) => !current)}
+        type="button"
+      >
+        <span aria-hidden="true" className="workspace-avatar">
+          {activeShop
+            ? activeShop.name
+                .split(/\s+/)
+                .filter(Boolean)
+                .slice(0, 2)
+                .map((part) => part.charAt(0).toUpperCase())
+                .join("")
+            : "GS"}
+        </span>
+        <span className="workspace-copy">
+          <span className="workspace-label">{isBn ? "সক্রিয় স্টোর" : "Active store"}</span>
+          <span className="workspace-status">
+            <span className={`status-dot${activeShop ? " is-online" : ""}`} />
+            {activeShop ? activeShop.name : isBn ? "স্টোর নির্বাচন করুন" : "Select a store"}
+          </span>
+        </span>
+        <Icon className="workspace-chevron" name="chevronDown" />
+      </button>
+      {open ? (
+        <div className="workspace-menu" role="listbox">
+          <div className="workspace-menu-search">
+            <Icon name="search" />
+            <input
+              aria-label={isBn ? "স্টোর খুঁজুন" : "Search stores"}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={isBn ? "স্টোর খুঁজুন..." : "Search stores..."}
+              value={query}
+            />
+          </div>
+          {filtered.length === 0 ? (
+            <p className="workspace-menu-empty">
+              {isBn ? "কোনো স্টোর নেই।" : "No stores available."}
+            </p>
+          ) : (
+            filtered.map((store) => (
+              <button
+                className={`workspace-menu-item${store.id === activeShopId ? " is-active" : ""}`}
+                key={store.id}
+                onClick={() => {
+                  setActiveShopId(store.id);
+                  setOpen(false);
+                }}
+                type="button"
+              >
+                <span>
+                  <strong>{store.name}</strong>
+                  <small>
+                    {store.role} · {store.serviceStatus.replaceAll("_", " ")}
+                  </small>
+                </span>
+                {store.id === activeShopId ? <Icon name="check" /> : null}
+              </button>
+            ))
+          )}
+          <div className="workspace-menu-footer">
+            <Link href="/onboarding" onClick={() => setOpen(false)}>
+              <Icon name="plus" /> {isBn ? "নতুন স্টোর" : "New store"}
+            </Link>
+            <Link href="/settings?tab=store" onClick={() => setOpen(false)}>
+              <Icon name="settings" /> {isBn ? "স্টোর সেটিংস" : "Store settings"}
+            </Link>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
-    async function loadAccount() {
-      try {
-        const response = await fetch("/api/v1/me", {
-          cache: "no-store",
-          credentials: "same-origin",
-          signal: controller.signal,
-        });
+function AccountMenu() {
+  const { locale } = useLocale();
+  const router = useRouter();
+  const { account, status, refresh } = useWorkspace();
+  const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const isBn = locale === "bn";
 
-        if (response.status === 401) {
-          setAccount({ status: "anonymous" });
-          return;
-        }
-        if (!response.ok) {
-          throw new Error("Could not load the current account.");
-        }
-
-        const result = (await response.json()) as {
-          user?: { email?: unknown };
-        };
-        if (typeof result.user?.email !== "string") {
-          throw new Error("The current account response is invalid.");
-        }
-        setAccount({ status: "authenticated", email: result.user.email });
-      } catch {
-        if (!controller.signal.aborted) {
-          setAccount({ status: "error" });
-        }
-      }
-    }
-
-    void loadAccount();
-    return () => controller.abort();
-  }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   async function signOut() {
     setSigningOut(true);
-    setAccountError("");
-
     try {
       const response = await fetch("/api/v1/auth/logout", {
         method: "POST",
         credentials: "same-origin",
       });
-      if (!response.ok) {
-        setAccountError(t("logoutFailed"));
-        return;
-      }
-
+      if (!response.ok) return;
+      await refresh();
       router.replace("/login");
       router.refresh();
-    } catch {
-      setAccountError(t("logoutFailed"));
     } finally {
       setSigningOut(false);
     }
   }
 
-  if (pathname === "/") {
+  if (status === "loading") {
+    return <span aria-hidden="true" className="user-avatar skeleton-avatar" />;
+  }
+
+  if (status === "anonymous" || !account) {
+    return (
+      <Link className="primary-button account-login" href="/login">
+        {isBn ? "সাইন ইন" : "Sign in"}
+      </Link>
+    );
+  }
+
+  const displayName = account.name || account.email?.split("@")[0] || (isBn ? "ব্যবহারকারী" : "User");
+  const isSuperAdmin = account.platformRoles.includes("SUPER_ADMIN");
+
+  return (
+    <div className="account-menu" ref={wrapperRef}>
+      <button
+        aria-expanded={open}
+        aria-haspopup="menu"
+        className="account-trigger"
+        onClick={() => setOpen((current) => !current)}
+        type="button"
+      >
+        <span aria-hidden="true" className="user-avatar">
+          {displayName.trim().slice(0, 2).toUpperCase()}
+        </span>
+        <span className="account-trigger-copy">
+          <strong>{displayName}</strong>
+          <small>{isSuperAdmin ? "Super Admin" : account.stores[0]?.role ?? "Account"}</small>
+        </span>
+        <Icon name="chevronDown" />
+      </button>
+      {open ? (
+        <div className="account-dropdown" role="menu">
+          <div className="account-dropdown-head">
+            <span aria-hidden="true" className="user-avatar user-avatar-lg">
+              {displayName.trim().slice(0, 2).toUpperCase()}
+            </span>
+            <div>
+              <strong>{displayName}</strong>
+              <span>{account.email}</span>
+              {isSuperAdmin ? <em>Super Admin</em> : null}
+            </div>
+          </div>
+          <div className="account-dropdown-links">
+            <Link href="/dashboard" onClick={() => setOpen(false)} role="menuitem">
+              <Icon name="dashboard" /> {isBn ? "ড্যাশবোর্ড" : "Dashboard"}
+            </Link>
+            <Link href="/settings?tab=profile" onClick={() => setOpen(false)} role="menuitem">
+              <Icon name="user" /> {isBn ? "প্রোফাইল সেটিংস" : "Profile settings"}
+            </Link>
+            <Link href="/settings?tab=security" onClick={() => setOpen(false)} role="menuitem">
+              <Icon name="shield" /> {isBn ? "নিরাপত্তা ও 2FA" : "Security & 2FA"}
+            </Link>
+            <Link href="/storefront" onClick={() => setOpen(false)} role="menuitem">
+              <Icon name="storefront" /> {isBn ? "স্টোরফ্রন্ট" : "Storefront"}
+            </Link>
+            <Link href="/billing" onClick={() => setOpen(false)} role="menuitem">
+              <Icon name="billing" /> {isBn ? "বিলিং" : "Billing"}
+            </Link>
+            {isSuperAdmin ? (
+              <Link href="/platform/stores" onClick={() => setOpen(false)} role="menuitem">
+                <Icon name="store" /> {isBn ? "প্ল্যাটফর্ম স্টোর" : "Platform stores"}
+              </Link>
+            ) : null}
+          </div>
+          <button
+            className="account-dropdown-logout"
+            disabled={signingOut}
+            onClick={() => void signOut()}
+            role="menuitem"
+            type="button"
+          >
+            <Icon name="logout" />
+            {signingOut
+              ? isBn
+                ? "সাইন আউট হচ্ছে..."
+                : "Signing out..."
+              : isBn
+                ? "সাইন আউট"
+                : "Sign out"}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
+  const pathname = usePathname();
+  const { locale } = useLocale();
+  const { account, activeShop, status } = useWorkspace();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const isBn = locale === "bn";
+  const isSuperAdmin = Boolean(account?.platformRoles.includes("SUPER_ADMIN"));
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
+
+  if (pathname === "/" || pathname === "/sell") {
     return <>{children}</>;
   }
 
+  const visibleGroups = navigationGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.platformOnly || isSuperAdmin),
+    }))
+    .filter((group) => group.items.length > 0);
+  const allItems = visibleGroups.flatMap((group) => group.items);
+  const mobilePrimary = ["/dashboard", "/sell", "/orders", "/products"]
+    .map((href) => allItems.find((item) => item.href === href))
+    .filter((item): item is NavItem => Boolean(item));
+  const mobileMore = allItems.filter(
+    (item) => !mobilePrimary.some((primary) => primary.href === item.href),
+  );
+
   return (
     <div className="app-frame">
-      <aside aria-label={t("mobileNavigation")} className="desktop-sidebar">
-        <Brand />
-        <div className="workspace-card">
-          <span className="workspace-avatar" aria-hidden="true">
-            {appName
-              .split(/\s+/)
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((part) => part.charAt(0).toUpperCase())
-              .join("") || "S"}
-          </span>
-          <span className="workspace-copy">
-            <span className="workspace-label">{t("workspace")}</span>
-            <span className="workspace-status">
-              <span className="status-dot" />
-              {t("notConfigured")}
-            </span>
-          </span>
-          <Icon className="workspace-chevron" name="chevron" />
+      <aside aria-label={isBn ? "মূল নেভিগেশন" : "Main navigation"} className="desktop-sidebar">
+        <div className="sidebar-top">
+          <Brand />
+          <Link aria-label={isBn ? "সারসংক্ষেপ" : "Overview"} className="sidebar-home-icon" href="/dashboard">
+            <Icon name="dashboard" />
+          </Link>
         </div>
-        <nav aria-label={t("mobileNavigation")} className="desktop-nav">
-          <span className="nav-caption">{t("overview")}</span>
-          {navigation.map((item) => (
-            <NavigationLink
-              active={isActive(pathname, item.href)}
-              href={item.href}
-              icon={item.icon}
-              key={item.href}
-              label={item.label}
-            />
+        <WorkspaceSwitcher />
+        <nav className="desktop-nav">
+          {visibleGroups.map((group) => (
+            <div className="nav-group" key={group.en}>
+              <span className="nav-caption">{isBn ? group.bn : group.en}</span>
+              {group.items.map((item) => {
+                const active = isActive(pathname, item.href);
+                return (
+                  <Link
+                    aria-current={active ? "page" : undefined}
+                    className={`nav-link${active ? " is-active" : ""}`}
+                    href={item.href}
+                    key={item.href}
+                  >
+                    <Icon className="nav-icon" name={item.icon} />
+                    <span>{isBn ? item.bn : item.en}</span>
+                  </Link>
+                );
+              })}
+            </div>
           ))}
         </nav>
         <div className="sidebar-bottom">
@@ -207,8 +414,10 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             <Icon name="spark" />
           </span>
           <span>
-            <strong>{t("phaseFoundation")}</strong>
-            <span className="sidebar-phase-copy">{t("inProgress")}</span>
+            <strong>{isBn ? "জেনারেল শপ" : "General Shop"}</strong>
+            <span className="sidebar-phase-copy">
+              {isBn ? "রিয়েল-টাইম অপারেশন" : "Live retail workspace"}
+            </span>
           </span>
         </div>
       </aside>
@@ -219,70 +428,45 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             <Brand />
           </div>
           <div className="topbar-context">
-            <span className="topbar-context-label">{t("workspace")}</span>
+            <span className="topbar-context-label">{isBn ? "সক্রিয় স্টোর" : "Workspace"}</span>
             <span className="topbar-context-value">
-              <span className="status-dot" />
-              {t("notConfigured")}
+              <span className={`status-dot${activeShop ? " is-online" : ""}`} />
+              {status === "loading"
+                ? isBn
+                  ? "লোড হচ্ছে..."
+                  : "Loading..."
+                : activeShop
+                  ? activeShop.name
+                  : isBn
+                    ? "কোনো স্টোর নেই"
+                    : "No store selected"}
             </span>
           </div>
           <div className="topbar-actions">
             <span className="online-indicator">
-              <span className="status-dot" />
-              {t("previewLabel")}
+              <span className="status-dot is-online" />
+              {isBn ? "লাইভ" : "Live"}
             </span>
             <LanguageSwitcher />
-            <div className="account-actions">
-              {account.status === "authenticated" ? (
-                <>
-                  <span className="account-email" title={account.email}>
-                    {account.email}
-                  </span>
-                  <button
-                    aria-label={t("logout")}
-                    className="account-action-button"
-                    disabled={signingOut}
-                    onClick={() => void signOut()}
-                    type="button"
-                  >
-                    <Icon name="logout" />
-                    <span>{signingOut ? t("loggingOut") : t("logout")}</span>
-                  </button>
-                </>
-              ) : account.status === "anonymous" ? (
-                <Link className="account-login" href="/login">
-                  {t("signInButton")}
-                </Link>
-              ) : account.status === "error" ? (
-                <span className="account-session-error" role="status">
-                  {t("accountStatusUnavailable")}
-                </span>
-              ) : (
-                <span aria-hidden="true" className="user-avatar">
-                  {appName.trim().charAt(0).toUpperCase() || "S"}
-                </span>
-              )}
-              {accountError ? (
-                <span className="account-session-error" role="alert">
-                  {accountError}
-                </span>
-              ) : null}
-            </div>
+            <AccountMenu />
           </div>
         </header>
 
         <div className="page-slot">{children}</div>
       </div>
 
-      <nav aria-label={t("mobileNavigation")} className="mobile-bottom-nav">
-        {primaryNavigation.map((item) => (
-          <NavigationLink
-            active={isActive(pathname, item.href)}
+      <nav aria-label={isBn ? "মোবাইল নেভিগেশন" : "Mobile navigation"} className="mobile-bottom-nav">
+        {mobilePrimary.map((item) => (
+          <Link
+            aria-current={isActive(pathname, item.href) ? "page" : undefined}
+            className={`nav-link${isActive(pathname, item.href) ? " is-active" : ""}`}
             href={item.href}
-            icon={item.icon}
             key={item.href}
-            label={item.label}
-            onNavigate={() => setMoreOpen(false)}
-          />
+            onClick={() => setMoreOpen(false)}
+          >
+            <Icon className="nav-icon" name={item.icon} />
+            <span>{isBn ? item.bn : item.en}</span>
+          </Link>
         ))}
         <button
           aria-controls="mobile-more-menu"
@@ -292,43 +476,44 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
           type="button"
         >
           <Icon className="nav-icon" name="more" />
-          <span>{t("more")}</span>
+          <span>{isBn ? "আরও" : "More"}</span>
         </button>
       </nav>
 
       {moreOpen ? (
         <div className="mobile-more-layer">
           <button
-            aria-label={t("closeMenu")}
+            aria-label={isBn ? "মেনু বন্ধ করুন" : "Close menu"}
             className="mobile-more-backdrop"
             onClick={() => setMoreOpen(false)}
             type="button"
           />
           <nav
-            aria-label={t("allSections")}
+            aria-label={isBn ? "সব বিভাগ" : "All sections"}
             className="mobile-more-menu"
             id="mobile-more-menu"
           >
             <div className="mobile-more-heading">
-              <strong>{t("allSections")}</strong>
+              <strong>{isBn ? "সব বিভাগ" : "All sections"}</strong>
               <button
-                aria-label={t("closeMenu")}
+                aria-label={isBn ? "মেনু বন্ধ করুন" : "Close menu"}
                 className="icon-button"
                 onClick={() => setMoreOpen(false)}
                 type="button"
               >
-                ×
+                <Icon name="x" />
               </button>
             </div>
-            {moreNavigation.map((item) => (
-              <NavigationLink
-                active={isActive(pathname, item.href)}
+            {mobileMore.map((item) => (
+              <Link
+                className={`nav-link${isActive(pathname, item.href) ? " is-active" : ""}`}
                 href={item.href}
-                icon={item.icon}
                 key={item.href}
-                label={item.label}
-                onNavigate={() => setMoreOpen(false)}
-              />
+                onClick={() => setMoreOpen(false)}
+              >
+                <Icon className="nav-icon" name={item.icon} />
+                <span>{isBn ? item.bn : item.en}</span>
+              </Link>
             ))}
           </nav>
         </div>

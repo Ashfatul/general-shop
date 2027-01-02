@@ -10,24 +10,27 @@
 ## 2. Navigation and information architecture
 
 ### Staff application
-- **Home:** today's activity, alerts, and shortcuts.
-- **Sell:** POS, cart, payment, receipt.
+- **System home:** full clickable store cards for visitors and platform users; each card opens the store's custom domain when configured, otherwise its platform subdomain. The root page is shown without the workspace sidebar.
+- **Sidebar groups:** related destinations are grouped (operations, catalog, human resources, purchasing, insights, platform/settings). The home page link is a compact home icon at the top of the sidebar rather than a navigation item.
+- **POS (`/sell`):** a separate full-screen point-of-sale with top bar, product search, category chips, sorting, product cards with images/placeholders, cart, split tenders, receipt modal and print/QR output. It bypasses the standard workspace sidebar.
+- **Dashboard:** role-aware summary cards, charts, and shortcuts.
 - **Orders:** online order inbox, order detail, fulfilment.
-- **Products:** product list, categories, import.
-- **Stock:** overview, receive, count, movements, batches/expiry, transfers.
-- **Customers:** directory and activity.
-- **Purchases:** suppliers, purchase orders, receive stock.
-- **Reports:** sales, payments, stock, products, customers, exports.
-- **Settings:** shop, branches, staff/roles, payments, tax, receipts, online shop, import/export, security.
+- **Products / Categories:** product catalog and category management use dedicated pages with consistent system styling.
+- **Stock:** stock list with create/edit/delete and a separate stock tracking movement view.
+- **Human resources:** staff and customer directories under the HR navigation group.
+- **Purchases:** supplier purchase records and stock receiving.
+- **Reports:** sales, order, purchase and stock reports with chart cards and Excel/PDF export.
+- **Settings:** a unified `/settings` page with tabs for store, profile, security/2FA, roles, payment, domain, system settings, and database backup/import/export/clear. Legacy `/settings/security` and `/settings/roles` routes redirect into the relevant tab.
 
-On phones, primary navigation is a bottom bar with Home, Sell, Orders, and More; remaining destinations are reachable within one tap from More. On larger screens, use a persistent side navigation. The current location and active shop are always visible.
+On phones, primary navigation is a bottom bar with Home, Sell, Orders, and More; remaining destinations are reachable within one tap from More. On larger screens, use a persistent side navigation. The current location and active shop are always visible. The signed-in profile menu exposes name, email, quick links to profile/security settings, and logout. Authenticated users are redirected away from login/register/forgot-password pages.
 
 ### Store-owner SaaS workspace
-- **Onboarding:** email-based account security, create store, profile, review, plan/payment, publish readiness.
+- **Onboarding:** email-based account security, create store, profile, review, plan/payment, publish readiness. Only platform super admins can create stores; without a store there is no staff/customer workspace.
 - **My stores:** owner store switcher with each store's approval, subscription, domain, and service status. Staff see only their single store.
-- **Storefront:** profile editor, preview/publish, platform URL, custom-domain verification.
-- **Billing:** plan comparison, invoice/payment instructions, payment submission, history, cancellation.
-- **Security:** password change/reset, TOTP status/setup, recovery codes, active sessions, verified email, and optional phone verification.
+- **Storefront:** profile editor, preview/publish, platform URL, custom-domain verification with CNAME and TXT records, copy actions, verify/delete domain, and clear pending/active states.
+- **Billing:** plan cards, subscription summary, invoice history, and Excel/PDF export.
+- **Account menu:** profile dropdown with name, email, quick links and logout. Profile details (name, phone, locale) are editable in `/settings?tab=profile`.
+- **Security:** under `/settings?tab=security` — TOTP toggle with QR enrollment (scannable QR + manual key), recovery codes, password change requiring a current TOTP code when 2FA is enabled, and verified account status.
 
 Owners can switch only among stores they own. A customer may switch among stores they have joined to view that store's public information and their own orders there. Staff have no store switcher because their account belongs to one store. Store-specific context remains visible, and every switch is reauthorized server-side.
 
@@ -53,13 +56,14 @@ The console uses a separate route group and navigation shell. Super-admin and bi
 ## 3. Core flow requirements
 
 ### First-run setup
-1. Register with email and password, then verify the email address. Phone is optional account contact data.
-2. Enroll TOTP, save recovery codes, and accept terms/privacy notice.
-3. Create the first store identity, language, timezone, and platform subdomain.
-4. Configure structured public profile and add/import products or continue with an empty catalog.
-5. Select an available plan and review its exact billing terms and invoice instructions.
-6. Submit the store for review and track review/payment status; allow owner to continue safe setup while pending.
-7. After approval and verified payment, preview and publish the storefront; provision staff and customers with temporary credentials that require a password change.
+1. When no active super admin exists, every route redirects to `/setup`, a three-step wizard: create the super admin account, configure system defaults (name, description, currency, default tax rate, timezone, default language, support contacts), and create the first store (name, subdomain, business type, address). Completing setup signs in the super admin and opens the dashboard.
+2. Register with email and password, then verify the email address. Phone is optional account contact data.
+3. Enroll TOTP, save recovery codes, and accept terms/privacy notice.
+4. Create the first store identity, language, timezone, and platform subdomain (super admin only).
+5. Configure structured public profile and add/import products or continue with an empty catalog.
+6. Select an available plan and review its exact billing terms and invoice instructions.
+7. Submit the store for review and track review/payment status; allow owner to continue safe setup while pending.
+8. After approval and verified payment, preview and publish the storefront; provision staff and customers with temporary credentials that require a password change.
 
 Users may skip nonessential setup. Required steps are labeled and explain why they are required. No fabricated sample business data is inserted. POS and public ordering remain locked until store approval and subscription activation.
 
@@ -81,13 +85,12 @@ No action is inferred from a paid-looking reference, successful file upload, or 
 Never accept arbitrary scripts or silently expose draft content.
 
 ### POS
-1. Scan/search and add products.
-2. Adjust quantities and permitted discounts.
-3. Select walk-in or existing customer.
-4. Review totals and tax.
-5. Select one or more payment methods and enter tender amounts.
-6. Review and confirm once.
-7. Show confirmed receipt or clearly marked offline-pending receipt.
+1. Search products, filter by category, and sort; product cards show image or placeholder, stock badge and price.
+2. Add products to the cart; adjust quantities or clear the cart.
+3. Review subtotal, tax (store override or inherited system default) and total.
+4. Select one or more payment methods (enabled methods follow store payment settings) and enter tender amounts/references.
+5. Review and confirm once; pending non-cash tenders can be verified from the POS pending-payment panel.
+6. Show a confirmed receipt with print action and QR code, or a clearly marked offline-pending receipt.
 
 Keep cart totals visible on phone. Preserve an unsubmitted cart across navigation and reload when safe. Never automatically submit a sale on reconnect.
 
@@ -119,16 +122,23 @@ Calm, high-contrast, practical retail UI. Use a neutral surface palette, one pri
 Centralize color, typography, spacing, radius, elevation, focus ring, breakpoints, and motion duration as named tokens. Do not scatter raw style values or create one-off color meanings.
 
 ### Component responsibilities
-- **App shell:** responsive nav, active shop, connectivity/sync state, account menu.
+Shared UI primitives live in `src/components/ui.tsx`:
+- **App shell:** grouped responsive nav, compact top home icon, active shop, connectivity/sync state, profile dropdown, mobile bottom nav.
+- **Page header:** consistent eyebrow, title, subtitle and action alignment across every page.
+- **Buttons:** consistent size, optional icon, and explicit busy spinner/disabled state.
+- **Badge / status tone:** shared semantic colors for order, payment, verification and service statuses.
+- **Skeletons:** `Skeleton`, `SkeletonText`, `SkeletonCards`, `SkeletonTable`, `SkeletonForm` are used for every loading section instead of blank/spinner-only states.
+- **SearchableSelect:** custom searchable selector used for stores, locations, filters and settings.
+- **PasswordInput / OtpInput:** shared password field with visibility eye toggle and six-box OTP input used for login TOTP, enrollment and recovery/reset flows.
+- **Modal / empty state / inline notice:** shared focus-safe dialogs, empty states with action, and success/error/info notices.
 - **Form controls:** labels, help text, errors, disabled/loading states, localized formatting.
-- **Data views:** search, filters, sorting, empty/loading/error states, pagination.
-- **Money display:** currency-aware formatting and explicit sign/rounding behavior.
-- **Status badge:** consistent order/payment/sync status labels and color/icon.
-- **Confirm action:** explains effect and reason for sensitive operation.
-- **Receipt:** print-specific layout independent from application shell.
-- **Product picker/cart line:** shared POS and order interaction patterns where behavior is equivalent.
+- **Data views:** search, filters, sorting, empty/loading/error states, pagination, consistent table styling, and Excel/PDF import or export actions on table/report pages.
+- **Money display:** `formatMinor` currency-aware formatting with explicit sign/rounding behavior.
+- **Charts:** reusable bar-chart and breakdown cards on dashboard/report pages with aligned card heights.
+- **Receipt:** print-specific layout independent from application shell, including optional QR code.
+- **Settings panels:** unified tabbed settings layout (`/settings?tab=...`) with consistent section headers, forms, and action rows.
 
-Components are shared only when interaction and semantics match. Avoid a universal component with many unrelated flags.
+Components are shared only when interaction and semantics match. Avoid a universal component with many unrelated flags. All new UI strings support English and Bangla; every page defines loading, populated, empty, validation error, server error/retry, forbidden and success states.
 
 ## 6. Content and localization
 

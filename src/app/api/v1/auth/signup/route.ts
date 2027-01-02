@@ -22,6 +22,7 @@ import { getPrismaClient } from "@/server/db/client";
 export const dynamic = "force-dynamic";
 
 type SignupInput = {
+  name: string | null;
   email: string;
   phone: string | null;
   password: string;
@@ -55,10 +56,16 @@ function parseSignupInput(value: unknown):
   const fieldErrors: { field: string; message: string }[] = [];
 
   for (const field of Object.keys(body)) {
-    if (!["email", "phone", "password", "locale"].includes(field)) {
+    if (!["name", "email", "phone", "password", "locale"].includes(field)) {
       fieldErrors.push({ field, message: "This field is not supported." });
     }
   }
+
+  const rawName = typeof body.name === "string" ? body.name.trim() : "";
+  if (rawName.length > 100 || (body.name !== undefined && typeof body.name !== "string")) {
+    fieldErrors.push({ field: "name", message: "Name must be at most 100 characters." });
+  }
+  const name = rawName || null;
 
   const email = normalizeEmailAddress(body.email);
   if (!email) {
@@ -107,6 +114,7 @@ function parseSignupInput(value: unknown):
 
   return {
     input: {
+      name,
       email,
       phone,
       password: body.password,
@@ -200,7 +208,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, phone, password, locale } = parsed.input;
+  const { name, email, phone, password, locale } = parsed.input;
   const database = getPrismaClient();
   const currentUser = await database.user.findUnique({
     where: { email },
@@ -274,6 +282,12 @@ export async function POST(request: Request) {
             data: { userId: user.id, passwordHash },
           });
         }
+        if (name) {
+          await transaction.user.update({
+            where: { id: user.id },
+            data: { name },
+          });
+        }
 
         await transaction.emailVerificationChallenge.updateMany({
           where: { userId: user.id, consumedAt: null },
@@ -282,6 +296,7 @@ export async function POST(request: Request) {
       } else {
         user = await transaction.user.create({
           data: {
+            name,
             email,
             phone,
             locale,

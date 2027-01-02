@@ -4,6 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useLocale } from "@/components/locale-provider";
+import {
+  Button,
+  InlineNotice,
+  PasswordInput,
+} from "@/components/ui";
 import type { MessageKey } from "@/i18n/messages";
 
 type Phase = "request" | "confirm";
@@ -29,7 +34,8 @@ function messageForCode(code: string | undefined, t: (key: MessageKey) => string
 
 export function PasswordResetForm() {
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const isBn = locale === "bn";
   const [phase, setPhase] = useState<Phase>("request");
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
@@ -106,7 +112,7 @@ export function PasswordResetForm() {
 
         {phase === "request" ? (
           <form className="auth-form" onSubmit={requestReset}>
-            <div className="store-field">
+            <div className="field">
               <label htmlFor="reset-email">{t("emailAddressLabel")}</label>
               <input
                 autoComplete="email"
@@ -119,16 +125,16 @@ export function PasswordResetForm() {
                 value={email}
               />
             </div>
-            {error && <p aria-live="polite" className="form-error" role="alert">{error}</p>}
-            <button className="primary-button" disabled={busy} type="submit">
+            {error ? <InlineNotice kind="error">{error}</InlineNotice> : null}
+            <Button busy={busy} icon="mail" type="submit">
               {busy ? t("totpVerifying") : t("passwordResetRequestButton")}
-            </button>
+            </Button>
           </form>
         ) : (
           <>
-            {notice && <p aria-live="polite" className="auth-notice" role="status">{notice}</p>}
+            {notice ? <InlineNotice>{notice}</InlineNotice> : null}
             <form className="auth-form" onSubmit={confirmReset}>
-              <div className="store-field">
+              <div className="field">
                 <label htmlFor="reset-token">{t("passwordResetTokenLabel")}</label>
                 <input
                   autoComplete="one-time-code"
@@ -136,40 +142,43 @@ export function PasswordResetForm() {
                   id="reset-token"
                   maxLength={64}
                   onChange={(event) => setToken(event.target.value)}
+                  placeholder={isBn ? "রিসেট কোড লিখুন" : "Enter reset code"}
                   required
                   value={token}
                 />
               </div>
-              <div className="store-field">
-                <label htmlFor="reset-password">{t("passwordChangeNewLabel")}</label>
-                <input
-                  autoComplete="new-password"
-                  id="reset-password"
-                  maxLength={128}
-                  minLength={12}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                  type="password"
-                  value={password}
-                />
-              </div>
-              <div className="store-field">
-                <label htmlFor="reset-password-confirm">{t("confirmPasswordLabel")}</label>
-                <input
-                  autoComplete="new-password"
-                  id="reset-password-confirm"
-                  maxLength={128}
-                  minLength={12}
-                  onChange={(event) => setPasswordConfirmation(event.target.value)}
-                  required
-                  type="password"
-                  value={passwordConfirmation}
-                />
-              </div>
-              {error && <p aria-live="polite" className="form-error" role="alert">{error}</p>}
-              <button className="primary-button" disabled={busy} type="submit">
+              <PasswordInput
+                autoComplete="new-password"
+                id="reset-password"
+                label={t("passwordChangeNewLabel")}
+                maxLength={128}
+                minLength={12}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                toggleLabels={{
+                  show: isBn ? "দেখান" : "Show password",
+                  hide: isBn ? "লুকান" : "Hide password",
+                }}
+                value={password}
+              />
+              <PasswordInput
+                autoComplete="new-password"
+                id="reset-password-confirm"
+                label={t("confirmPasswordLabel")}
+                maxLength={128}
+                minLength={12}
+                onChange={(event) => setPasswordConfirmation(event.target.value)}
+                required
+                toggleLabels={{
+                  show: isBn ? "দেখান" : "Show password",
+                  hide: isBn ? "লুকান" : "Hide password",
+                }}
+                value={passwordConfirmation}
+              />
+              {error ? <InlineNotice kind="error">{error}</InlineNotice> : null}
+              <Button busy={busy} icon="lock" type="submit">
                 {busy ? t("totpVerifying") : t("passwordResetSubmit")}
-              </button>
+              </Button>
             </form>
           </>
         )}

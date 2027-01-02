@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { SystemHome } from "@/components/system-home";
 import { getPlatformDomain } from "@/server/storefront/host";
 import { getPrismaClient } from "@/server/db/client";
+import { needsSystemSetup } from "@/server/system/settings";
 
 const STORE_PAGE_SIZE = 12;
 
@@ -16,13 +18,16 @@ function requestedPage(value: string | string[] | undefined) {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
-function storefrontUrl(slug: string, protocol: "http" | "https") {
+function storefrontUrl(host: string, protocol: "http" | "https") {
   const port =
     process.env.NODE_ENV === "production" ? "" : `:${process.env.PORT || "3000"}`;
-  return `${protocol}://${slug}.${getPlatformDomain()}${port}/`;
+  return `${protocol}://${host}${port}/`;
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
+  if (await needsSystemSetup()) {
+    redirect("/setup");
+  }
   const [{ page: queryPage }, requestHeaders] = await Promise.all([
     searchParams,
     headers(),
@@ -38,9 +43,19 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     select: {
       name: true,
       slug: true,
+      businessType: true,
+      description: true,
       reviewStatus: true,
       serviceStatus: true,
+      createdAt: true,
+      _count: { select: { products: true } },
       storefront: { select: { publishedAt: true, publishedVersion: true } },
+      domains: {
+        where: { type: "CUSTOM", state: "ACTIVE" },
+        orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }],
+        take: 1,
+        select: { hostname: true },
+      },
     },
   });
   const forwardedProtocol = requestHeaders
@@ -57,19 +72,29 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   return (
     <SystemHome
       currentPage={page}
-      stores={stores.map((store) => ({
-        name: store.name,
-        slug: store.slug,
-        hostname: `${store.slug}.${getPlatformDomain()}`,
-        isPublished:
-          store.reviewStatus === "APPROVED" &&
-          store.serviceStatus === "ACTIVE" &&
-          Boolean(
-            store.storefront?.publishedAt &&
-              store.storefront.publishedVersion !== null,
-          ),
-        url: storefrontUrl(store.slug, protocol),
-      }))}
+      stores={stores.map((store) => {
+        const subdomain = `${store.slug}.${getPlatformDomain()}`;
+        const customDomain = store.domains[0]?.hostname ?? null;
+        const url = storefrontUrl(customDomain ?? subdomain, protocol);
+        return {
+          name: store.name,
+          slug: store.slug,
+          businessType: store.businessType,
+          description: store.description ?? "",
+          hostname: subdomain,
+          customDomain,
+          productCount: store._count.products,
+          createdAt: store.createdAt.toISOString(),
+          isPublished:
+            store.reviewStatus === "APPROVED" &&
+            store.serviceStatus === "ACTIVE" &&
+            Boolean(
+              store.storefront?.publishedAt &&
+                store.storefront.publishedVersion !== null,
+            ),
+          url,
+        };
+      })}
       totalPages={totalPages}
       totalStores={totalStores}
     />

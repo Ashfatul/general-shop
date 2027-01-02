@@ -36,7 +36,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   if (!session) {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in to publish the storefront.", requestId);
   }
-  if (!session.user.hasTotp || !session.mfaVerifiedAt) {
+  if (session.user.hasTotp && !session.mfaVerifiedAt) {
     return errorResponse(
       403,
       "MFA_REQUIRED",

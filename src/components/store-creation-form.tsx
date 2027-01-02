@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { useLocale } from "@/components/locale-provider";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  InlineNotice,
+  PageHeader,
+  SkeletonForm,
+} from "@/components/ui";
 import type { Locale, MessageKey } from "@/i18n/messages";
 
 type AccessState =
@@ -10,6 +19,7 @@ type AccessState =
   | "ready"
   | "anonymous"
   | "mfa-required"
+  | "forbidden"
   | "error";
 type SlugStatus =
   | "idle"
@@ -65,7 +75,7 @@ type ApiError = {
 };
 
 type StoreResponse = ApiError & {
-  user?: { email?: string; hasTotp?: boolean };
+  user?: { email?: string; hasTotp?: boolean; platformRoles?: string[] };
   session?: { mfaVerifiedAt?: string | null };
   stores?: StoreRecord[];
   store?: StoreRecord;
@@ -73,6 +83,7 @@ type StoreResponse = ApiError & {
 
 export function StoreCreationForm() {
   const { locale, t } = useLocale();
+  const isBn = locale === "bn";
   const [access, setAccess] = useState<AccessState>("checking");
   const [accountEmail, setAccountEmail] = useState("");
   const [stores, setStores] = useState<StoreRecord[]>([]);
@@ -109,11 +120,13 @@ export function StoreCreationForm() {
           const result = (await response.json()) as StoreResponse;
           setAccountEmail(result.user?.email ?? "");
           setStores(result.stores ?? []);
-          setAccess(
-            result.user?.hasTotp && result.session?.mfaVerifiedAt
-              ? "ready"
-              : "mfa-required",
-          );
+          if (!(result.user?.platformRoles ?? []).includes("SUPER_ADMIN")) {
+            setAccess("forbidden");
+          } else if (result.user?.hasTotp && !result.session?.mfaVerifiedAt) {
+            setAccess("mfa-required");
+          } else {
+            setAccess("ready");
+          }
         } else {
           setAccess("error");
         }
@@ -241,49 +254,78 @@ export function StoreCreationForm() {
   }
 
   return (
-    <main className="store-setup-page">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">{t("shopCatalog")}</p>
-          <h1>{t("createStoreTitle")}</h1>
-          <p className="page-intro">{t("createStoreIntro")}</p>
-        </div>
-      </div>
+    <section className="page-stack">
+      <PageHeader
+        eyebrow={t("shopCatalog")}
+        title={t("createStoreTitle")}
+        subtitle={t("createStoreIntro")}
+      />
 
       {access === "checking" && (
-        <section aria-live="polite" className="store-setup-card">
-          <p>{t("checkingAccount")}</p>
-        </section>
+        <div aria-live="polite" className="panel">
+          <SkeletonForm rows={6} />
+        </div>
       )}
 
       {access === "anonymous" && (
-        <section className="store-setup-card" role="status">
-          <h2>{t("signInRequiredTitle")}</h2>
-          <p>{t("signInRequiredForStore")}</p>
-          <Link className="primary-link" href="/login">
-            {t("signInButton")}
-          </Link>
-          <p>
-            {t("needAccount")} <Link href="/register">{t("registerNow")}</Link>
+        <div className="panel">
+          <EmptyState
+            icon="lock"
+            title={t("signInRequiredTitle")}
+            description={t("signInRequiredForStore")}
+            action={
+              <Link className="primary-button" href="/login">
+                <Icon className="button-icon" name="lock" />
+                <span>{t("signInButton")}</span>
+              </Link>
+            }
+          />
+          <p className="module-note" style={{ textAlign: "center" }}>
+            {t("needAccount")} <Link className="storefront-platform-link" href="/register">{t("registerNow")}</Link>
           </p>
-        </section>
+        </div>
       )}
 
       {access === "mfa-required" && (
-        <section className="store-setup-card" role="status">
-          <h2>{t("twoFactorRequiredTitle")}</h2>
-          <p>{t("twoFactorRequiredForStore")}</p>
-          <Link className="primary-link" href="/settings/security">
-            {t("totpSetupRequiredLink")}
-          </Link>
-        </section>
+        <div className="panel">
+          <EmptyState
+            icon="shield"
+            title={t("twoFactorRequiredTitle")}
+            description={t("twoFactorRequiredForStore")}
+            action={
+              <Link className="primary-button" href="/settings?tab=security">
+                <Icon className="button-icon" name="shield" />
+                <span>{t("totpSetupRequiredLink")}</span>
+              </Link>
+            }
+          />
+        </div>
+      )}
+
+      {access === "forbidden" && (
+        <div className="panel">
+          <EmptyState
+            icon="shield"
+            title={isBn ? "শুধু সুপার অ্যাডমিন স্টোর তৈরি করতে পারেন" : "Only super admins can create stores"}
+            description={
+              isBn
+                ? "সিস্টেমে প্রথমে সুপার অ্যাডমিন দিয়ে স্টোর তৈরি করতে হয়, তারপর স্টোর মালিক কর্মী ও গ্রাহক যোগ করতে পারেন।"
+                : "A platform super admin must create the store first; store owners can then add staff and customers."
+            }
+            action={
+              <Link className="secondary-button" href="/dashboard">
+                <Icon className="button-icon" name="dashboard" />
+                <span>{isBn ? "ড্যাশবোর্ডে ফিরুন" : "Back to dashboard"}</span>
+              </Link>
+            }
+          />
+        </div>
       )}
 
       {access === "error" && (
-        <section className="store-setup-card" role="alert">
-          <h2>{t("storeAccessCheckFailed")}</h2>
-          <p>{t("networkRequestFailed")}</p>
-        </section>
+        <InlineNotice kind="error">
+          {t("storeAccessCheckFailed")} — {t("networkRequestFailed")}
+        </InlineNotice>
       )}
 
       {access === "ready" && !createdStore && (
@@ -504,13 +546,14 @@ export function StoreCreationForm() {
 
           <div className="store-form-footer">
             <p>{t("storeDraftPrivacy")}</p>
-            <button
-              className="primary-button"
-              disabled={submitting || slugStatus !== "available"}
+            <Button
+              busy={submitting}
+              disabled={slugStatus !== "available"}
+              icon="plus"
               type="submit"
             >
               {submitting ? t("creatingStore") : t("createStoreButton")}
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -535,7 +578,7 @@ export function StoreCreationForm() {
                 </div>
                 <Link
                   className="secondary-button"
-                  href={access === "ready" ? "/products" : "/settings/security"}
+                  href={access === "ready" ? "/products" : "/settings?tab=security"}
                 >
                   {t("continueStoreSetup")}
                 </Link>
@@ -547,20 +590,24 @@ export function StoreCreationForm() {
 
       {createdStore && (
         <section className="store-setup-card store-created" role="status">
-          <span aria-hidden="true" className="notice-icon">
-            ✓
+          <span className="stat-icon is-primary">
+            <Icon name="check" />
           </span>
           <div>
             <p className="eyebrow">{t("storeCreatedLabel")}</p>
-            <h2>{createdStore.name}</h2>
+            <div className="badge-row">
+              <h2>{createdStore.name}</h2>
+              <Badge tone="success">{isBn ? "ড্রাফট" : "Draft"}</Badge>
+            </div>
             <p>{t("storeCreatedDraftText")}</p>
             <p className="store-created-slug">{createdStore.slug}</p>
-            <Link className="primary-link" href="/products">
-              {t("nextAddProducts")}
+            <Link className="primary-button" href="/products">
+              <Icon className="button-icon" name="products" />
+              <span>{t("nextAddProducts")}</span>
             </Link>
           </div>
         </section>
       )}
-    </main>
+    </section>
   );
 }

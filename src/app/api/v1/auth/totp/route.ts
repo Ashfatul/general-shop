@@ -8,6 +8,7 @@ import {
   TotpConfigurationError,
 } from "@/server/auth/totp";
 import { getPrismaClient } from "@/server/db/client";
+import { verifyTotpOrRecoveryCode } from "@/server/auth/totp-verify";
 
 export const dynamic = "force-dynamic";
 
@@ -158,6 +159,92 @@ export async function POST(request: Request) {
       ),
       requestId,
     },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function DELETE(request: Request) {
+  const requestId = randomUUID();
+  if (!hasSameOrigin(request)) {
+    return errorResponse(403, "FORBIDDEN", "This request must come from the same origin.", requestId);
+  }
+
+  const session = await getCurrentSession();
+  if (!session) {
+    return errorResponse(401, "UNAUTHENTICATED", "Sign in to manage account security.", requestId);
+  }
+
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return errorResponse(400, "VALIDATION_ERROR", "Request body must be valid JSON.", requestId);
+  }
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    return errorResponse(400, "VALIDATION_ERROR", "Request body must be a JSON object.", requestId);
+  }
+  const body = payload as Record<string, unknown>;
+  if (Object.keys(body).some((field) => field !== "code")) {
+    return errorResponse(400, "VALIDATION_ERROR", "Enter your current authenticator code.", requestId);
+  }
+  const code = typeof body.code === "string" ? body.code : "";
+
+  const database = getPrismaClient();
+  const verification = await verifyTotpOrRecoveryCode(session.user.id, code);
+  if (verification.kind === "not-enrolled") {
+    return errorResponse(403, "TOTP_NOT_ENROLLED", "Two-factor authentication is not enabled.", requestId);
+  }
+  if (verification.kind === "invalid") {
+    return errorResponse(401, "INVALID_CODE", "The verification code is invalid or has already been used.", requestId);
+  }
+  if (verification.kind === "rate-limited") {
+    return Response.json(
+      {
+        error: {
+          code: "RATE_LIMITED",
+          message: "Too many invalid verification attempts. Try again later.",
+          fieldErrors: [],
+          requestId,
+        },
+      },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "no-store",
+          "Retry-After": String(verification.retryAfter),
+        },
+      },
+    );
+  }
+  if (verification.kind === "configuration-error") {
+    return errorResponse(
+      503,
+      "INTEGRATION_UNAVAILABLE",
+      "Authenticator verification is unavailable because encryption configuration is invalid.",
+      requestId,
+    );
+  }
+
+  const now = new Date();
+  await database.$transaction(async (transaction) => {
+    await transaction.totpFactor.updateMany({
+      where: { userId: session.user.id, disabledAt: null },
+      data: { disabledAt: now },
+    });
+    await transaction.recoveryCode.deleteMany({ where: { userId: session.user.id } });
+    await transaction.userSecurityEvent.create({
+      data: {
+        userId: session.user.id,
+        action: "totp.disabled",
+        resourceId: verification.factorId,
+        requestId,
+        metadata: {},
+      },
+    });
+  });
+
+  return Response.json(
+    { enabled: false, requestId },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

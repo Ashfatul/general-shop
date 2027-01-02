@@ -123,6 +123,7 @@ enum StoreStatusMachine {
 
 model User {
   id                          String                       @id @default(uuid()) @db.Uuid
+  name                        String?
   phone                       String?                      @unique
   email                       String?                      @unique
   status                      UserStatus                   @default(PENDING_EMAIL_VERIFICATION)
@@ -269,10 +270,14 @@ model Shop {
   name              String
   slug              String               @unique
   businessType      String?
+  description       String?
   contactPhone      String?
   currency          String               @default("BDT")
   timezone          String               @default("Asia/Dhaka")
   defaultLocale     String               @default("bn")
+  defaultTaxRateBps Int                  @default(0)
+  useSystemTax      Boolean              @default(true)
+  paymentSettings   Json?
   reviewStatus      ShopReviewStatus     @default(DRAFT)
   serviceStatus     ShopServiceStatus    @default(SETUP_ONLY)
   createdAt         DateTime             @default(now())
@@ -294,6 +299,7 @@ model Shop {
   stockBalances     StockBalance[]
   stockMovements    StockMovement[]
   sales             Sale[]
+  customers         Customer[]
   nextReceiptNumber Int                  @default(0)
 
   @@index([reviewStatus, serviceStatus])
@@ -678,6 +684,36 @@ model StoreDomain {
   shop             Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   @@index([shopId, state])
+}
+
+model Customer {
+  id         String    @id @default(uuid()) @db.Uuid
+  shopId     String    @db.Uuid
+  name       String
+  phone      String?
+  email      String?
+  address    String?
+  notes      String?
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  shop       Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, archivedAt, name])
+}
+
+model SystemSetting {
+  id                Int      @id @default(1)
+  systemName        String   @default("General Shop")
+  description       String?
+  currency          String   @default("BDT")
+  defaultTaxRateBps Int      @default(0)
+  timezone          String   @default("Asia/Dhaka")
+  defaultLocale     String   @default("en")
+  supportEmail      String?
+  supportPhone      String?
+  paymentSettings   Json?
+  updatedAt         DateTime @updatedAt
 }
 
 model StoreStatusHistory {

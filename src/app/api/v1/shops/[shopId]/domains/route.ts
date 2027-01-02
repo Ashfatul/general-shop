@@ -68,6 +68,9 @@ export async function GET(_request: Request, { params }: RouteContext) {
             ? domainVerificationValue(domain.id)
             : null,
       })),
+      dnsTarget: {
+        cname: process.env.PLATFORM_DOMAIN?.trim() || "localhost",
+      },
       requestId,
     },
     { headers: { "Cache-Control": "no-store" } },
@@ -94,7 +97,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   if (!session) {
     return errorResponse(401, "UNAUTHENTICATED", "Sign in to manage store domains.", requestId);
   }
-  if (!session.user.hasTotp || !session.mfaVerifiedAt) {
+  if (session.user.hasTotp && !session.mfaVerifiedAt) {
     return unauthorizedResponse(requestId);
   }
 

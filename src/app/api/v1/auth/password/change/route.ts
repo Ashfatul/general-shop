@@ -8,6 +8,7 @@ import {
 } from "@/server/auth/password";
 import { isLocalPasswordRecoveryEnabled } from "@/server/auth/password-reset-policy";
 import { getPrismaClient } from "@/server/db/client";
+import { verifyTotpOrRecoveryCode } from "@/server/auth/totp-verify";
 
 export const dynamic = "force-dynamic";
 
@@ -51,8 +52,11 @@ export async function POST(request: Request) {
   const body = payload as Record<string, unknown>;
   const currentPassword = body.currentPassword;
   const newPassword = body.newPassword;
+  const verificationCode = typeof body.code === "string" ? body.code : "";
   if (
-    Object.keys(body).some((field) => !["currentPassword", "newPassword"].includes(field)) ||
+    Object.keys(body).some(
+      (field) => !["currentPassword", "newPassword", "code"].includes(field),
+    ) ||
     typeof currentPassword !== "string" ||
     !isValidPassword(newPassword)
   ) {
@@ -78,6 +82,64 @@ export async function POST(request: Request) {
   }
   if (currentPassword === newPassword) {
     return errorResponse(400, "VALIDATION_ERROR", "Choose a different new password.", requestId);
+  }
+
+  const activeFactor = await database.totpFactor.findFirst({
+    where: {
+      userId: session.user.id,
+      confirmedAt: { not: null },
+      disabledAt: null,
+    },
+    select: { id: true },
+  });
+  if (activeFactor) {
+    if (!verificationCode) {
+      return errorResponse(
+        400,
+        "TOTP_REQUIRED",
+        "Enter the six-digit code from your authenticator app to change your password.",
+        requestId,
+      );
+    }
+    const verification = await verifyTotpOrRecoveryCode(
+      session.user.id,
+      verificationCode,
+    );
+    if (verification.kind === "invalid" || verification.kind === "not-enrolled") {
+      return errorResponse(
+        401,
+        "INVALID_CODE",
+        "The verification code is invalid or has already been used.",
+        requestId,
+      );
+    }
+    if (verification.kind === "rate-limited") {
+      return Response.json(
+        {
+          error: {
+            code: "RATE_LIMITED",
+            message: "Too many invalid verification attempts. Try again later.",
+            fieldErrors: [],
+            requestId,
+          },
+        },
+        {
+          status: 429,
+          headers: {
+            "Cache-Control": "no-store",
+            "Retry-After": String(verification.retryAfter),
+          },
+        },
+      );
+    }
+    if (verification.kind === "configuration-error") {
+      return errorResponse(
+        503,
+        "INTEGRATION_UNAVAILABLE",
+        "Authenticator verification is unavailable because encryption configuration is invalid.",
+        requestId,
+      );
+    }
   }
 
   const passwordHash = await hashPassword(newPassword);
@@ -122,7 +184,7 @@ export async function POST(request: Request) {
         revokedAt: null,
         expiresAt: { gt: now },
       },
-      data: { mfaVerifiedAt: null },
+      data: { mfaVerifiedAt: activeFactor ? now : null },
     });
     if (currentSession.count !== 1) {
       throw new Error("The authenticated session changed during password update.");

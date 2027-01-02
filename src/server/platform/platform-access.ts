@@ -31,7 +31,7 @@ export async function requireSuperAdmin() {
     throw new PlatformAuthenticationRequiredError();
   }
 
-  if (!session.user.hasTotp || !session.mfaVerifiedAt) {
+  if (session.user.hasTotp && !session.mfaVerifiedAt) {
     throw new PlatformMfaRequiredError();
   }
 

@@ -24,6 +24,7 @@ const productSelect = {
   name: true,
   nameBn: true,
   description: true,
+  imageRef: true,
   category: { select: { id: true, name: true } },
   trackingMode: true,
   taxRateBps: true,
@@ -126,6 +127,7 @@ function parseProductBody(body: Record<string, unknown>, partial: boolean) {
     "name",
     "nameBn",
     "description",
+    "imageRef",
     "categoryId",
     "trackingMode",
     "taxRateBps",
@@ -145,6 +147,7 @@ function parseProductBody(body: Record<string, unknown>, partial: boolean) {
     name?: string;
     nameBn?: string | null;
     description?: string | null;
+    imageRef?: string | null;
     categoryId?: string | null;
     trackingMode?: ProductTrackingMode;
     taxRateBps?: number;
@@ -182,6 +185,20 @@ function parseProductBody(body: Record<string, unknown>, partial: boolean) {
       fieldErrors.push({ field: "description", message: "Use at most 2000 characters." });
     } else {
       productData.description = typeof body.description === "string" && body.description.trim() ? body.description.trim() : null;
+    }
+  }
+  if ("imageRef" in body) {
+    const value = body.imageRef;
+    if (value === null || value === "") {
+      productData.imageRef = null;
+    } else if (
+      typeof value !== "string" ||
+      value.length > 4_000_000 ||
+      !(value.startsWith("data:image/") || /^https?:\/\//.test(value))
+    ) {
+      fieldErrors.push({ field: "imageRef", message: "Upload an image or provide a valid image URL." });
+    } else {
+      productData.imageRef = value;
     }
   }
   if ("categoryId" in body) {
@@ -428,7 +445,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   const authorization = await authorizeShop(shopId, "catalog.write", requestId);
   if (authorization.response) return authorization.response;
 
-  const parsed = await parseJsonObject(request, requestId);
+  const parsed = await parseJsonObject(request, requestId, 6_000_000);
   if (parsed.response) return parsed.response;
 
   const { productData, variantData, fieldErrors } = parseProductBody(parsed.body, false);

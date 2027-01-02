@@ -53,7 +53,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     );
   }
 
-  if (!session.user.hasTotp || !session.mfaVerifiedAt) {
+  if (session.user.hasTotp && !session.mfaVerifiedAt) {
     return errorResponse(
       403,
       "MFA_REQUIRED",

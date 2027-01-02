@@ -1,9 +1,12 @@
 export const sectionIds = [
+  "dashboard",
   "sell",
   "orders",
   "products",
   "inventory",
+  "categories",
   "customers",
+  "staff",
   "purchases",
   "reports",
   "billing",

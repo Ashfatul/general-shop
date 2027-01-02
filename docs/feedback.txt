@@ -1,0 +1,47 @@
+1. the design is very un pro in some places ----- done
+2. make sure to use skeleton on every loading sectino ----- done
+3. many data are like text based need to make modern them ----- done
+4. in / page should have more data more style full card clickable which takes to subdomain and if custom domain configured take there ----- done
+5. password field everywhere need eye button ----- done
+6. 2fa also need to show qr code for new configure ----- done
+7. in sidebar no need home page show a icon on top ----- done
+8. when login show a profile icon with dropdown inside show name, email, quick links and logout ----- done
+9. logedin user should not be able to visit auth pages that are not to show like login and other ----- done
+10. if 2fa is enabled in login layout need to give that otp in 6 box input not in like loggedin with sidebar page ----- done
+11. should have 2fa toggle button in profile, toggle on need to show qr code and need to save that ----- done
+12. if 2fa enalbled password change also require 2fa code ----- done
+13. shop workspace do nothing fix ----- done
+14. every button size should be same and system like no big small button ----- done
+15. pos or sale page have icon on top nav and that interface should be seperate not with sidebar default nav .. should look like actual pos and look should be awesome have search filter sort pricing print etc options like in real pos ----- done
+16. product should have image upload option and if no image placeholder so card look good ----- done
+17. some page title subtitle spacing have issue ----- done
+18. error pages still contains sidebar top nav etc ----- done
+19. order page looks very bad should have a system default table style page title heading subtitle etc all same all page ----- done
+20. have option to modify everything based on role create edit delete ----- done
+21. category create, product list, product crate have seperate page and proper layout default to system ----- done
+22. use a nice custom selector with search ----- done
+23. button can have icon for better look and when busy should clearly show that ----- done
+24. stock create and stock list page edit option delete option require ----- done
+25. customer table looks bad ----- done
+26. purchase table title and other fields also have same issue fix them ----- done
+27. need new role and permission section in roles page create edit delete require ----- done
+28. report page should be more attractive have cards graphs values stats ----- done
+29. card alignment size height should match to each other if have multiple in a space or row ----- done
+30. your custom domain section look bad and should also have required other values to add so just adding works ----- done
+31. store setting, security setting, system setting, profile setting all goese under one setting page not individual page and each sub setting also  ----- done
+32. in sidebar same links should be in a group together ----- done
+33. billing page need improvement also in setting should have payment settings from where active method disable method and other settings like currency and other ----- done
+34. overall organize the project create or update design doc to follwo same design everywhere ----- done
+35. role permission page looks very bad ----- done
+36. mordanize the project ----- done
+37. have export import excel and pdf options in all table page and report page ----- done
+38. have db backup import export clear option ----- done
+39. when reset or first start have a wizard to setup the system with super admin and basic settings ----- done
+40. without super admin no store without store no user or staff ----- done
+41. create customer and staff option in Human resourses or staff section in sidebar ----- done
+42. also have proper stock tracking section not just stock list ----- done
+43. in settng have option to set system name description any other details ----- done
+44. shop workspace not configured nothing is working fix and make functional ----- done
+45. add option to set default tax and also for store owner based overwrite ----- done
+46. report section have monthly sale order buy report etc based on type report ----- done
+47. create a dashboard with charts and stats for each user based on role ----- done

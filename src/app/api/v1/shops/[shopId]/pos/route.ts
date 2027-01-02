@@ -89,8 +89,10 @@ export async function GET(request: Request, { params }: RouteContext) {
           select: {
             name: true,
             nameBn: true,
+            imageRef: true,
             taxRateBps: true,
             taxInclusive: true,
+            category: { select: { id: true, name: true } },
           },
         },
       },

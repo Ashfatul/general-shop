@@ -1,5 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { BillingManager } from "@/components/billing-manager";
+import { CategoriesManager } from "@/components/categories-manager";
+import { Dashboard } from "@/components/dashboard";
+import { StaffManager } from "@/components/staff-manager";
 import { CustomersManager } from "@/components/customers-manager";
 import { InventoryManager } from "@/components/inventory-manager";
 import { OrdersManager } from "@/components/orders-manager";
@@ -38,6 +41,12 @@ export default async function SectionPage({ params }: SectionPageProps) {
   }));
 
   switch (section) {
+    case "dashboard":
+      return <Dashboard />;
+    case "categories":
+      return <CategoriesManager shops={shops} />;
+    case "staff":
+      return <StaffManager shops={shops} />;
     case "products":
       return <ProductCatalogManager shops={shops} />;
     case "inventory":

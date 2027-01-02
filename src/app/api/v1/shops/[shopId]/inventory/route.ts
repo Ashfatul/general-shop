@@ -46,7 +46,7 @@ export async function GET(request: Request, { params }: RouteContext) {
         label: true,
         sku: true,
         unit: true,
-        product: { select: { name: true } },
+        product: { select: { name: true, imageRef: true } },
       },
     }),
     prisma.stockBalance.findMany({
@@ -64,7 +64,7 @@ export async function GET(request: Request, { params }: RouteContext) {
             label: true,
             unit: true,
             sku: true,
-            product: { select: { name: true } },
+            product: { select: { name: true, imageRef: true } },
           },
         },
       },
@@ -84,7 +84,7 @@ export async function GET(request: Request, { params }: RouteContext) {
           select: {
             label: true,
             unit: true,
-            product: { select: { name: true } },
+            product: { select: { name: true, imageRef: true } },
           },
         },
       },

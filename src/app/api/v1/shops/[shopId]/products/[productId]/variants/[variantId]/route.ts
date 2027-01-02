@@ -229,3 +229,59 @@ function serializeVariant<T extends {
     lowStockThreshold: variant.lowStockThreshold?.toString() ?? null,
   };
 }
+
+export async function DELETE(request: Request, { params }: RouteContext) {
+  const requestId = randomUUID();
+  if (!hasSameOrigin(request)) {
+    return errorResponse(403, "FORBIDDEN", "This request must come from the same origin.", requestId);
+  }
+  const { shopId, productId, variantId } = await params;
+  if (
+    !UUID_PATTERN.test(shopId) ||
+    !UUID_PATTERN.test(productId) ||
+    !UUID_PATTERN.test(variantId)
+  ) {
+    return errorResponse(404, "NOT_FOUND", "The requested variant is unavailable.", requestId);
+  }
+  const authorization = await authorizeShop(shopId, "catalog.write", requestId);
+  if (authorization.response) return authorization.response;
+
+  const database = getPrismaClient();
+  const variant = await database.productVariant.findFirst({
+    where: { id: variantId, productId, shopId },
+    select: { id: true, isDefault: true },
+  });
+  if (!variant) {
+    return errorResponse(404, "NOT_FOUND", "The requested variant is unavailable.", requestId);
+  }
+  if (variant.isDefault) {
+    return errorResponse(400, "VALIDATION_ERROR", "The default variant cannot be removed.", requestId);
+  }
+  const [movementCount, balanceCount] = await Promise.all([
+    database.stockMovement.count({ where: { shopId, variantId } }),
+    database.stockBalance.count({ where: { shopId, variantId } }),
+  ]);
+  await database.$transaction(async (transaction) => {
+    if (movementCount === 0 && balanceCount === 0) {
+      await transaction.productVariant.delete({ where: { id: variantId } });
+    } else {
+      await transaction.productVariant.update({
+        where: { id: variantId },
+        data: { isActive: false },
+      });
+    }
+    await transaction.auditEvent.create({
+      data: {
+        shopId,
+        actorId: authorization.access.userId,
+        action: "catalog.variant.deleted",
+        resourceType: "product_variant",
+        resourceId: variantId,
+        reason: "Shop member removed a product variant.",
+        requestId,
+        metadata: { productId, deactivated: movementCount > 0 || balanceCount > 0 },
+      },
+    });
+  });
+  return Response.json({ deleted: true, requestId }, { headers: { "Cache-Control": "no-store" } });
+}

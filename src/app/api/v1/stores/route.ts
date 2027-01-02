@@ -218,6 +218,7 @@ export async function GET() {
       user: {
         email: session.user.email,
         hasTotp: session.user.hasTotp,
+        platformRoles: session.user.platformRoles,
       },
       session: {
         mfaVerifiedAt: session.mfaVerifiedAt?.toISOString() ?? null,
@@ -254,11 +255,11 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!session.user.hasTotp || !session.mfaVerifiedAt) {
+  if (!session.user.platformRoles.includes("SUPER_ADMIN")) {
     return errorResponse(
       403,
-      "MFA_REQUIRED",
-      "Enable and verify two-factor authentication before creating a store.",
+      "FORBIDDEN",
+      "Only a platform super admin can create a store. Ask a super admin to set up your store.",
       requestId,
     );
   }

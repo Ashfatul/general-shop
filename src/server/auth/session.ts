@@ -69,12 +69,17 @@ export async function getCurrentSession() {
       user: {
         select: {
           id: true,
+          name: true,
           phone: true,
           email: true,
           locale: true,
           phoneVerifiedAt: true,
           emailVerifiedAt: true,
           status: true,
+          platformRoleGrants: {
+            where: { revokedAt: null },
+            select: { role: true },
+          },
           totpFactors: {
             where: { confirmedAt: { not: null }, disabledAt: null },
             select: { id: true },
@@ -135,12 +140,14 @@ export async function getCurrentSession() {
     mfaVerifiedAt: session.mfaVerifiedAt,
     user: {
       id: session.user.id,
+      name: session.user.name,
       phone: session.user.phone,
       email: session.user.email,
       locale: session.user.locale,
       phoneVerifiedAt: session.user.phoneVerifiedAt,
       emailVerifiedAt: session.user.emailVerifiedAt,
       hasTotp: session.user.totpFactors.length > 0,
+      platformRoles: session.user.platformRoleGrants.map(({ role }) => role),
       stores: session.user.memberships.map(({ shop, role }) => ({
         ...shop,
         role: role.name,
